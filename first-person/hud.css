@@ -1,0 +1,81 @@
+/* The shooter's HUD (hud.js). Kept quiet: thin lines, a little shadow, warm off-white and amber. */
+#hud { --num: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, Arial, sans-serif; position: fixed; inset: 0; pointer-events: none; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #f3ead9; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); z-index: 5; }
+#hud.away > :not(.hud-end) { visibility: hidden; } /* put away while the pause screen is up */
+
+/* the four corners. Each has a soft dark fade behind it so it reads against a bright sky */
+/* top left: what to do now */
+#hud .hud-obj { position: absolute; top: 22px; left: 24px; max-width: 46%; padding: 9px 40px 10px 14px; border-left: 3px solid #ffb547; background: linear-gradient(90deg, rgba(20, 16, 12, 0.7), rgba(20, 16, 12, 0.42) 65%, rgba(20, 16, 12, 0)); }
+#hud .hud-obj[hidden] { display: none; }
+#hud .hud-obj b { font-size: 16px; font-weight: 600; letter-spacing: 0.02em; }
+
+/* top right: a count (the number, the total, one small bar each) and the clock */
+#hud .hud-count { position: absolute; top: 22px; right: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; padding: 10px 14px 11px 46px; border-right: 3px solid #ffb547; background: linear-gradient(270deg, rgba(20, 16, 12, 0.7), rgba(20, 16, 12, 0.42) 65%, rgba(20, 16, 12, 0)); }
+#hud .hud-count[hidden] { display: none; }
+#hud .hud-tally { display: flex; align-items: baseline; gap: 8px; font-family: var(--num); font-variant-numeric: tabular-nums; }
+#hud .hud-left { font-size: 44px; font-weight: 600; line-height: 0.86; }
+#hud .hud-of { font-size: 19px; color: #d9cbb0; }
+#hud .hud-what { font-style: normal; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #d9cbb0; }
+#hud .hud-pips { height: 7px; max-width: 40vw; width: calc(var(--of) * 9px - 3px); background: repeating-linear-gradient(90deg, rgba(243, 234, 217, 0.25) 0 6px, transparent 6px 9px); }
+#hud .hud-pips i { display: block; height: 100%; width: calc(var(--n) * 9px); background: repeating-linear-gradient(90deg, #f3ead9 0 6px, transparent 6px 9px); }
+#hud .hud-time { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-family: var(--num); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#hud .hud-time::before { content: ''; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #d9cbb0; border-top-color: transparent; }
+
+/* the crosshair: its gap shows how far rounds stray */
+#hud .hud-cross { position: absolute; left: 50%; top: 50%; --gap: 8px; transition: opacity 0.08s; }
+#hud .hud-cross i { position: absolute; background: rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+#hud .hud-cross .t, #hud .hud-cross .b { width: 2px; height: 9px; left: -1px; }
+#hud .hud-cross .l, #hud .hud-cross .r { width: 9px; height: 2px; top: -1px; }
+#hud .hud-cross .t { bottom: var(--gap); }
+#hud .hud-cross .b { top: var(--gap); }
+#hud .hud-cross .l { right: var(--gap); }
+#hud .hud-cross .r { left: var(--gap); }
+
+/* the hit marker: white on a hit, red and bigger when it goes down */
+#hud .hud-hit { position: absolute; left: 50%; top: 50%; opacity: 0; }
+#hud .hud-hit i { position: absolute; width: 10px; height: 2px; background: #fff; left: -5px; top: -1px; }
+#hud .hud-hit i:nth-child(1) { transform: rotate(45deg) translateX(10px); }
+#hud .hud-hit i:nth-child(2) { transform: rotate(135deg) translateX(10px); }
+#hud .hud-hit i:nth-child(3) { transform: rotate(225deg) translateX(10px); }
+#hud .hud-hit i:nth-child(4) { transform: rotate(315deg) translateX(10px); }
+#hud .hud-hit.kill i { background: #ff5a3c; width: 13px; }
+
+/* which way damage came from: an arc round the crosshair */
+#hud .hud-dir { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+#hud .hud-dir i { position: absolute; left: -26px; top: -170px; width: 52px; height: 18px; border-radius: 50% 50% 0 0; border-top: 4px solid rgba(255, 60, 40, 0.9); }
+
+/* bottom right: the reload prompt, the rounds in the magazine and in reserve, the gun */
+#hud .hud-ammo { position: absolute; right: 24px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding: 9px 14px 10px 50px; border-right: 3px solid #f3ead9; background: linear-gradient(270deg, rgba(20, 16, 12, 0.7), rgba(20, 16, 12, 0.42) 65%, rgba(20, 16, 12, 0)); }
+#hud .hud-ammo em { font-style: normal; font-size: 13px; font-weight: 600; color: #ffb547; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0; transition: opacity 0.2s; }
+#hud .hud-rounds { display: flex; align-items: baseline; gap: 8px; font-family: var(--num); font-variant-numeric: tabular-nums; }
+#hud .hud-ammo b { font-size: 50px; font-weight: 600; line-height: 0.86; }
+#hud .hud-ammo b.low { color: #ffb547; }
+#hud .hud-ammo span { font-size: 20px; color: #d9cbb0; }
+#hud .hud-gun { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+#hud .hud-gun svg { width: 84px; height: 28px; fill: #f3ead9; opacity: 0.92; }
+
+/* bottom left: health as a number and a bar, red when low */
+#hud .hud-vital { position: absolute; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 12px; padding: 11px 44px 11px 14px; border-left: 3px solid #f3ead9; background: linear-gradient(90deg, rgba(20, 16, 12, 0.7), rgba(20, 16, 12, 0.42) 65%, rgba(20, 16, 12, 0)); }
+#hud .hud-plus { position: relative; width: 18px; height: 18px; }
+#hud .hud-plus::before, #hud .hud-plus::after { content: ''; position: absolute; background: #f3ead9; }
+#hud .hud-plus::before { left: 6px; top: 0; width: 6px; height: 18px; }
+#hud .hud-plus::after { left: 0; top: 6px; width: 18px; height: 6px; }
+#hud .hud-hp { min-width: 56px; font-family: var(--num); font-size: 36px; font-weight: 600; line-height: 0.9; font-variant-numeric: tabular-nums; }
+#hud .hud-health { width: 220px; height: 8px; background: rgba(0, 0, 0, 0.45); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); }
+#hud .hud-health i { display: block; height: 100%; width: 100%; background: #f3ead9; transition: width 0.15s; }
+#hud .hud-vital.low { border-left-color: #ff6a4d; }
+#hud .hud-vital.low .hud-hp { color: #ff6a4d; }
+#hud .hud-vital.low .hud-plus::before, #hud .hud-vital.low .hud-plus::after, #hud .hud-vital.low .hud-health i { background: #ff6a4d; }
+
+/* red at the edges when hurt, and a little while health is low */
+#hud .hud-hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, rgba(120, 0, 0, 0) 45%, rgba(150, 10, 0, 0.55) 80%, rgba(110, 0, 0, 0.85) 100%); }
+
+/* a line of news: what was picked up, where more ammo is */
+#hud .hud-message { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); width: min(80%, 720px); text-align: center; font-size: 20px; text-shadow: 0 2px 4px #000; }
+
+/* the end card: down, and what to do next */
+#hud .hud-end { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(16, 12, 8, 0.62); pointer-events: auto; cursor: pointer; z-index: 20; }
+#hud .hud-end[hidden] { display: none; }
+#hud .hud-end .card { min-width: min(440px, 90vw); max-width: 620px; padding: 30px 44px 28px; text-align: center; background: rgba(20, 16, 12, 0.9); border-top: 3px solid #ffb547; }
+#hud .hud-end h1 { margin: 0 0 14px; font-family: var(--num); font-size: 40px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+#hud .hud-end .what { margin: 0 0 20px; color: #d9cbb0; font-size: 16px; line-height: 1.5; }
+#hud .hud-end .next { margin: 0; color: #ffb547; font-size: 14px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }

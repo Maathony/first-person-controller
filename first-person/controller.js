@@ -48,6 +48,8 @@ export class FirstPersonController {
     this.sprinting = false;
     this.speedScale = 1; // e.g. slower while aiming
     this.canSprint = true; // e.g. false while reloading
+    this.zoom = 1; // multiplies the field of view, e.g. 0.8 at the sights
+    this.lookScale = 1; // multiplies mouse and stick look speed, e.g. 0.75 at the sights
     this.onFootstep = null; // (sprinting) => void
     this.onLand = null; // (fallSpeed) => void
     this.onPlayChange = null; // (playing) => void: show or hide a "click to play" screen
@@ -115,7 +117,7 @@ export class FirstPersonController {
         if (!this.enabled || !(this.locked || this.fallback)) return;
         // without the lock, skip the jump as the pointer comes back into the window
         if (!this.locked && Math.abs(e.movementX) + Math.abs(e.movementY) > 250) return;
-        const s = this.options.sensitivity;
+        const s = this.options.sensitivity * this.lookScale;
         this.turn(e.movementX * s, e.movementY * s * (this.options.invertY ? -1 : 1));
       },
       keydown: (e) => {
@@ -193,7 +195,7 @@ export class FirstPersonController {
     if (!this.padActive) return;
     this.pad = pad;
     const t = Math.min(dt, 0.05), [sx, sy] = this.options.padLookSpeed;
-    this.turn(pad.lookX * sx * t, pad.lookY * sy * t * (this.options.invertY ? -1 : 1));
+    this.turn(pad.lookX * sx * t * this.lookScale, pad.lookY * sy * t * this.lookScale * (this.options.invertY ? -1 : 1));
     if (pad.jump && !prev?.jump) this.jumpQueued = true; // a quick tap between two steps still counts
     if (pad.sprint && !prev?.sprint) this.sprintLatched = !this.sprintLatched;
     if (pad.crouch && !prev?.crouch && this.options.toggleCrouch) this.crouchToggled = !this.crouchToggled;
@@ -429,7 +431,7 @@ export class FirstPersonController {
     this.camera.rotation.set(this.pitch + pp + Math.cos(th * 2) * bob.pitch * w, this.yaw + py, this.strafeRoll + pr - Math.sin(th) * bob.roll * w, 'YXZ');
 
     this.fovScale = approach(this.fovScale, this.sprinting ? C.sprintFov : 1, C.fovTau, dt);
-    const fov = this.options.fov * this.fovScale;
+    const fov = this.options.fov * this.fovScale * this.zoom;
     if (Math.abs(this.camera.fov - fov) > 1e-3) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
   }
 
