@@ -7,11 +7,11 @@
   browser: run 4.57 m/s, sprint 7.01, stairs to 1.8 m, kerbs to 30 cm, 50 cm blocks, 30° slope climbs, 60° doesn't,
   the crawl space needs a crouch, crates get pushed, and the camera is smooth at 144 fps. Not tried by hand with a real
   mouse lock or a gamepad yet.
+- **MIT licence** (founder, 5 Dec).
 
 ## Waiting on the founder
-- Try the demo by hand.
-- Pick a licence. There's no LICENSE file yet, so nobody may reuse the code.
-- Then the repo goes from private to public.
+- Try the demo by hand. The repo stays private until the founder has (founder, 5 Dec: "dont make it live until i test it").
+- Then the founder's OK to make it public.
 
 ## Later, only if asked for
 - More controllers (third person, vehicle) in their own folders.

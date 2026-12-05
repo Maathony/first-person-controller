@@ -18,3 +18,7 @@ python -m http.server 8000
 ```
 
 then open http://localhost:8000.
+
+## Licence
+
+MIT: use it in anything, free or paid, and keep the licence notice. See [LICENSE](./LICENSE).
