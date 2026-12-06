@@ -26,12 +26,17 @@
   - a covered start area with ammo and first aid (no signs, no hint line at the top)
   - the lane: 12 boards from 10 to 50 m, standing, sliding on rails (two speeds) and popping up
   - the house: two plywood floors with stairs, six doors that open as you come (`doors.js`, the Test Site's rule written
-    fresh), framed doorways, windows with sills, 10 boards, and 17 kinds of WorldClay furniture (table, chairs, kitchen
-    units, fridge, washing machine, desk, rugs, lamps, radios, clock, plants, pegboard, armchair and more)
+    fresh), framed doorways, windows with sills, 10 boards, and 15 kinds of WorldClay furniture (table, chairs, kitchen
+    units, fridge, washing machine, desk, rugs, lamps, clock, plants, armchair and more)
   - the drone yard, open to the lane side: two of the Test Site's hover drones at their 1.5 size (`drones.js`), each
     bobbing and drifting about its spot; when it sees you its eye goes red, a laser shows, and after 0.8 s it fires
     bursts of 3 for 7 health each; ten hits drop it to the ground and it comes back after 10 s. Barriers, sandbags,
     plywood walls, drums, first aid and ammo along the way
+  - fixes after the founder's first look (6 Dec: "all doors and doorframes jittery / mesh overlap", "drone bullets stay
+    in air after i kill drone", "remove that tool board"): the walls now stop where a door frame or window sill starts,
+    so no two surfaces sit on top of each other and flicker; bullet holes go only on things that never move (not
+    drones, doors or pushable crates); the pegboard and the two radios (tiny white boxes) are gone; the clock sits on
+    its wall; the door leaves are 2 cm wider so less light shows round them
   Checked by script in the hidden pane: doors, stairs, sliders and pop-ups as before; a drone took the player from 100
   to 16 health in 7 s standing in the open; drones went down in about 0.9 s of fire, fell and came back after 10 s; the
   house props and frames looked right in screenshots; no console errors; 40 to 48 draw calls. Frame timing in the
@@ -41,7 +46,7 @@
 - Try the demo by hand (`python -m http.server` in the repo, then open /first-person/). The repo stays private until
   the founder has (founder, 5 Dec: "dont make it live until i test it").
 - Then the OK to merge the shooter branch, and later to make the repo public.
-- Before it goes public: whether the WorldClay props (now 24) can be shared under MIT in this repo (WorldClay's own
+- Before it goes public: whether the WorldClay props (now 22) can be shared under MIT in this repo (WorldClay's own
   terms say library files aren't shared on their own), or swapped for boxes.
 
 ## Later, only if asked for

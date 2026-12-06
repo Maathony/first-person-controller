@@ -140,11 +140,11 @@ export class Shooter {
       _n.set(hit.normal.x, hit.normal.y, hit.normal.z);
       if (_n.dot(dir) > 0) _n.negate();
       const kind = this.surfaceOf(hit.collider, end, _n) || 'concrete';
-      this.fx.impact(end, _n, kind);
+      const body = hit.collider.parent();
+      this.fx.impact(end, _n, kind, !body || body.isFixed()); // a bullet hole only on things that never move, or it would hang in the air
       if (Math.random() < 0.75) this.sound.play(SURFACE_SOUND[kind] || 'hit-wood', { at: end, rate: 0.9 + Math.random() * 0.25, volume: 0.8 + Math.random() * 0.2 });
       const took = this.onHit?.(hit.collider, end);
       if (took) { this.hud.hit(took === 'kill'); this.sound.play(took === 'kill' ? 'kill-tick' : 'hit-tick', { rate: 0.96 + Math.random() * 0.08 }); }
-      const body = hit.collider.parent();
       if (body?.isDynamic()) body.applyImpulseAtPoint({ x: dir.x * LIFE.push, y: dir.y * LIFE.push, z: dir.z * LIFE.push }, end, true);
     } else end = origin.clone().addScaledVector(dir, GUN.range);
     if (tracer) this.fx.tracer(muzzle, end);

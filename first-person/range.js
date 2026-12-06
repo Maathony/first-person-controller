@@ -30,12 +30,10 @@ const PROPS = {
   rug: { file: '1950s-rug-atomic-c', surface: 'fabric', collider: 'none' },
   runner: { file: '1950s-rug-runner', surface: 'fabric', collider: 'none' },
   lamp: { file: '1950s-floor-lamp-tripod', surface: 'wood', collider: 'post' },
-  radio: { file: '1950s-radio-table', surface: 'plaster', collider: 'box' },
   washer: { file: '1950s-washing-machine', surface: 'metal', collider: 'box' },
   bin: { file: '1950s-garbage-can', surface: 'metal', collider: 'drum' },
   clock: { file: '1950s-wall-clock-kitchen', surface: 'metal', collider: 'none' },
   plant: { file: '1950s-potted-snake-plant', surface: 'plaster', collider: 'post' },
-  pegboard: { file: '1950s-pegboard-with-tools', surface: 'wood', collider: 'none' },
   armchair: { file: 'tideline_rattan_chair', surface: 'wood', collider: 'box' },
 };
 
@@ -145,16 +143,19 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
       if (alongX) box(mid, y + y0, az, len, y1 - y0, t + deep, COLOURS.frame, { surface: 'wood' });
       else box(ax, y + y0, mid, len, y1 - y0, t + deep, COLOURS.frame, { ry: 90, surface: 'wood' });
     };
+    // (the wall stops where a trim starts, so no two faces lie on top of each other and flicker)
+    const F = 0.07, SILL = 0.04;
     for (const o of cuts) {
-      if (o.bottom === 0) { trim(o.c0 - 0.07, o.c0, 0, o.top + 0.07, 0.05); trim(o.c1, o.c1 + 0.07, 0, o.top + 0.07, 0.05); trim(o.c0, o.c1, o.top, o.top + 0.07, 0.05); }
-      else trim(o.c0 - 0.05, o.c1 + 0.05, o.bottom - 0.04, o.bottom, 0.12);
+      if (o.bottom === 0) { trim(o.c0 - F, o.c0, 0, o.top + F, 0.05); trim(o.c1, o.c1 + F, 0, o.top + F, 0.05); trim(o.c0, o.c1, o.top, o.top + F, 0.05); }
+      else trim(o.c0 - 0.05, o.c1 + 0.05, o.bottom - SILL, o.bottom, 0.12);
     }
     let from = a;
     for (const o of cuts) {
-      piece(from, o.c0, 0, h); // solid up to the opening
-      piece(o.c0, o.c1, 0, o.bottom); // under a window
-      piece(o.c0, o.c1, o.top, h); // over it
-      from = o.c1;
+      const door = o.bottom === 0, c0 = door ? o.c0 - F : o.c0, c1 = door ? o.c1 + F : o.c1;
+      piece(from, c0, 0, h); // solid up to the opening (and its frame)
+      if (!door) piece(c0, c1, 0, o.bottom - SILL); // under a window, up to its sill
+      piece(c0, c1, door ? o.top + F : o.top, h); // over it
+      from = c1;
     }
     piece(from, b, 0, h);
   }
@@ -220,7 +221,7 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
     { x: -20, z: -9, along: 'z', hinge: 1 }, { x: -36, z: -9, along: 'z', hinge: -1 },
     { x: -26, z: -3, along: 'z', hinge: 1 }, { x: -26, z: -9.5, along: 'z', hinge: -1 },
     { x: -26, z: -3, y: UP, along: 'z', hinge: 1 }, { x: -26, z: -9.5, y: UP, along: 'z', hinge: -1 },
-  ]) surfaces.set(doors.add({ width: 0.95, material: doorMat, ...d }).collider.handle, 'wood');
+  ]) surfaces.set(doors.add({ width: 0.98, material: doorMat, ...d }).collider.handle, 'wood');
 
   // ---- the drone yard: from the lane's right bank to x 38, from z -7 out to two drones, with cover all the way ----
   berm(39, -36, 2, 56, 3.5);
@@ -272,12 +273,11 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
   prop('chair', -31.4, -2.4, 180, { mass: 7 }); prop('chair', -30.4, -4.4, 0, { mass: 7 }); prop('chair', -32.4, -4.3, 10, { mass: 7 });
   prop('desk', -33, -11.48, 0); prop('chair', -33, -10.6, 180, { mass: 7 });
   prop('sideTable', -26.5, -6.5, 0); prop('crate', -27, -11.5, 0); prop('crate', -27.1, -11.4, 12, { y: 0.48 });
-  prop('washer', -32.5, -0.42, 180); prop('bin', -26.6, -5.4, 0, { mass: 8 }); prop('clock', -34, -0.1, 180, { y: 1.75 });
-  prop('rug', -31, -9, 0); prop('lamp', -35.4, -6.6, 0); prop('radio', -26.5, -6.5, -20, { y: 0.56 });
+  prop('washer', -32.5, -0.42, 180); prop('bin', -26.6, -5.4, 0, { mass: 8 }); prop('clock', -34, -0.075, 180, { y: 1.75 });
+  prop('rug', -31, -9, 0); prop('lamp', -35.4, -6.6, 0);
   prop('runner', -23.4, -9.6, 90); prop('plant', -25.6, -0.5, 0);
   prop('sideTable', -35.5, -0.5, 0, { y: UP }); prop('armchair', -33.6, -4.6, 35, { y: UP });
-  prop('plant', -35.5, -5.4, 0, { y: UP }); prop('lamp', -26.7, -0.6, 0, { y: UP }); prop('radio', -35.5, -0.5, 30, { y: UP + 0.56 });
-  prop('pegboard', -35.9, -8.4, 90, { y: UP + 0.9 });
+  prop('plant', -35.5, -5.4, 0, { y: UP }); prop('lamp', -26.7, -0.6, 0, { y: UP });
   prop('crate', -29.5, -0.5, 0, { y: UP }); prop('table', -31, -9.5, 90, { y: UP });
   prop('crate', -35.3, -11.5, 90, { y: UP }); prop('crate', -35.3, -11.5, 80, { y: UP + 0.48 });
   // the drone yard: barriers and sandbags low enough to crouch behind, drums, warning signs at the way in

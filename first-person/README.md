@@ -129,8 +129,8 @@ the first frame and the first shot don't stall. Call `shooter.load()` after your
 
 The models and sounds in `assets/` are WorldClay's own and come under the same MIT licence as the code.
 The props in `assets/models/props/` (sandbags, oil drums, a jersey barrier, cones, crates, floodlights, warning signs,
-and the house's table, chairs, kitchen units, fridge, desk, side table, rugs, lamp, radio, washing machine, bin, clock,
-plant, pegboard and armchair) are from the
+and the house's table, chairs, kitchen units, fridge, desk, side table, rugs, lamp, washing machine, bin, clock, plant
+and armchair) are from the
 [WorldClay library](https://worldclay.com).
 
 ## Not in it yet
