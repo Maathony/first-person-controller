@@ -8,8 +8,8 @@
   the crawl space needs a crouch, crates get pushed, and the camera is smooth at 144 fps.
 - **MIT licence** (founder, 5 Dec), for the models and sounds too (founder, 5 Dec: "MIT like the code").
 
-## In progress
-- **The shooter layer**, on branch `first-person-shooter`, not merged (founder, 5 Dec: "need to put the hands and gun
+## Done, not yet played by hand
+- **The shooter layer**, merged into `main` on 6 Dec (PR #1, founder: "Yes, merge it") (founder, 5 Dec: "need to put the hands and gun
   in to it ... and the pickups, health, etc. Can use our game hud too"). The Test Site's submachine gun and arms
   (gun code written fresh), impacts, holes, tracers, cases, barrel smoke, sounds, its HUD, health that comes back,
   ammo and first-aid pickups and range boards, in `first-person/shooter.js` and the files beside it. Tested by script
@@ -48,12 +48,11 @@
   that line, with no link yet; the founder adds it once the demo is on worldclay.com.
 
 ## Waiting on the founder
-- **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/worldclay-controllers. The front page
-  shows `main`, which is still the plain controller; the shooter, the demo map and the Test Site picture are on
-  `first-person-shooter` until the founder OKs the merge.
+- **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/worldclay-controllers, with the
+  shooter, the demo map and the Test Site picture on `main`.
 - The link for "Try the controller in our Test Site Demo on Worldclay.com", once that demo is on worldclay.com.
 - Whether the WorldClay props (now 22) can stay here under MIT (WorldClay's own terms say library files aren't shared
-  on their own), or get swapped for boxes. They are public now on the shooter branch.
+  on their own), or get swapped for boxes. They are public now.
 
 ## Later, only if asked for
 - More controllers (third person, vehicle) in their own folders.
