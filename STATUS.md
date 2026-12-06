@@ -3,16 +3,21 @@
 ## Done
 - **First-person controller** (5 Dec 2026): taken from the Test Site game and made standalone. Settings are passed in
   (sensitivity, invert Y, field of view, hold or toggle for crouch and sprint, key bindings). It pushes physics objects
-  and a gamepad's Start button pauses. A grey-box demo course is in `first-person/index.html`. Tested by script in the
+  and a gamepad's Start button pauses.  Tested by script in the
   browser: run 4.57 m/s, sprint 7.01, stairs to 1.8 m, kerbs to 30 cm, 50 cm blocks, 30° slope climbs, 60° doesn't,
   the crawl space needs a crouch, crates get pushed, and the camera is smooth at 144 fps.
 - **MIT licence** (founder, 5 Dec), for the models and sounds too (founder, 5 Dec: "MIT like the code").
+
+- **Simpler layout** (6 Dec, founder: "hard to find, overly engineered, complex, pretentious ... make the main image
+  smaller ... kiss"): one controller, flat: `index.html` is the demo, the code is in `src/` (with what was `shared/`),
+  the models and sounds in `assets/`. The README keeps the founder's title and line, the picture at 480 wide, how to
+  try it, a short how-to-use and the licence. The demo loads from the new layout with no errors or missing files.
 
 ## Done, not yet played by hand
 - **The shooter layer**, merged into `main` on 6 Dec (PR #1, founder: "Yes, merge it") (founder, 5 Dec: "need to put the hands and gun
   in to it ... and the pickups, health, etc. Can use our game hud too"). The Test Site's submachine gun and arms
   (gun code written fresh), impacts, holes, tracers, cases, barrel smoke, sounds, its HUD, health that comes back,
-  ammo and first-aid pickups and range boards, in `first-person/shooter.js` and the files beside it. Tested by script
+  ammo and first-aid pickups and range boards, in `src/shooter.js` and the files beside it. Tested by script
   in a hidden browser pane: firing, a board falling, holes and cases, the empty reload, the sights with the zoom and
   slower mouse, first aid, the damage arc, death, the end card and respawn. Not checked at full frame rate, by hand
   with a mouse, or with a gamepad; the reload and recoil feel are unjudged.
@@ -22,7 +27,7 @@
 - **New demo map** (6 Dec; founder: "one lane range with targets static and moving, one mock up house w rooms *use my
   assets* - basic, same wood, like siege game training. stairs. one turret range with barriers", "a few doors as per my
   test site door behaviour", then "change the turret to the drone bots from the test site game. have them hover around
-  the same spot, bob ... remove the big signs ... remove the random corridor"), in `first-person/range.js`:
+  the same spot, bob ... remove the big signs ... remove the random corridor"), in `src/range.js`:
   - a covered start area with ammo and first aid (no signs, no hint line at the top)
   - the lane: 12 boards from 10 to 50 m, standing, sliding on rails (two speeds) and popping up
   - the house: two plywood floors with stairs, six doors that open as you come (`doors.js`, the Test Site's rule written

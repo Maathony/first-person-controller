@@ -13,7 +13,7 @@ import { Sound } from './sound.js';
 import { Hud } from './hud.js';
 import { Targets } from './targets.js';
 import { Pickups } from './pickups.js';
-import { isTyping } from '../shared/input.js';
+import { isTyping } from './input.js';
 
 // health: the most, how long after the last hit it starts to come back (seconds), and how fast (a second); push = the
 // shove a round gives a physics object (newton-seconds)

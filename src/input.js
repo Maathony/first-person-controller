@@ -1,4 +1,4 @@
-// Keyboard state shared by the controllers. Uses e.code, so WASD is the same physical keys on any layout.
+// Keyboard state. Uses e.code, so WASD is the same physical keys on any layout.
 
 // true while a text box has focus, so typing doesn't also move the player
 export const isTyping = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') ||

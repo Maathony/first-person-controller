@@ -4,9 +4,9 @@
 // same at any frame rate and stays smooth on fast screens. Mouse look turns the view at once, every frame.
 // All the numbers are in tuning.js.
 import * as THREE from 'three';
-import { Spring, approach, clamp01 } from '../shared/springs.js';
-import { trackKeys, isTyping } from '../shared/input.js';
-import { pollGamepad, gamepadNeutral } from '../shared/gamepad.js';
+import { Spring, approach, clamp01 } from './springs.js';
+import { trackKeys, isTyping } from './input.js';
+import { pollGamepad, gamepadNeutral } from './gamepad.js';
 import { defaults } from './tuning.js';
 
 const STEP = 1 / 60;

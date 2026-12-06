@@ -1,16 +1,56 @@
-# First Person Controller
+# First-person controller
 
-Player controllers for three.js and Rapier.
+A solid first-person controller for three.js and Rapier, built for my Test Site game, which I'll be uploading soon.
 
-![The Test Site at dusk: a robot at the gate](./images/test-site.jpg)
+<img src="images/test-site.jpg" width="480" alt="The Test Site at dusk: a robot at the gate">
 
-A well built, functional FPC controller, built for my "Test Site" demo which i'll be uploading soon.
+Walk, sprint, crouch, jump, stairs, slopes, mouse and gamepad, and it pushes things about. Add the optional gun for
+two arms holding a submachine gun, with recoil, aiming, reloads, bullet holes, sound, a HUD, health and pickups.
 
-| Controller | |
-|---|---|
-| [First person](./first-person/) | walk, sprint, crouch, jump, stairs, slopes, gamepad, pushing objects; optional gun and arms, HUD, health, pickups |
+## Try it
+
+No build step. Serve the folder and open it in a browser:
+
+```
+python -m http.server 8000
+```
+
+then go to http://localhost:8000. The demo has a shooting lane, a two-storey house and a yard with two drones.
+
+## Use it
+
+Copy `src/` into your project. It needs `three` and `@dimforge/rapier3d-compat`.
+
+```js
+import { FirstPersonController } from './src/controller.js';
+
+const player = new FirstPersonController({ RAPIER, world, camera, domElement: renderer.domElement });
+player.teleport(new THREE.Vector3(0, 0, 0)); // the feet
+
+renderer.setAnimationLoop(() => {
+  timer.update();
+  player.update(timer.getDelta()); // moves the player, steps the world, places the camera
+  renderer.render(scene, camera);
+});
+```
+
+Every setting (speed, jump, mouse, keys, field of view) is in `src/tuning.js`; pass any of them to the constructor.
+
+For the gun, also link `src/hud.css` and add:
+
+```js
+import { Shooter } from './src/shooter.js';
+
+const shooter = new Shooter({ RAPIER, world, scene, camera, renderer, player });
+await shooter.load();
+// in the loop, after player.update(dt):
+shooter.update(dt);
+shooter.render(); // use this instead of renderer.render
+```
+
+`index.html` shows it all working together.
 
 ## Licence
 
-MIT: use it in anything, free or paid, and keep the licence notice. That covers the models and sounds in the demos'
-`assets` folders too. See [LICENSE](./LICENSE).
+MIT: use it in anything, free or paid, and keep the licence notice. That covers the models and sounds in `assets`
+too. See [LICENSE](./LICENSE).
