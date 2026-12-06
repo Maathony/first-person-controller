@@ -110,6 +110,8 @@ renderer.setAnimationLoop(() => {
 Left mouse fires, right mouse aims, R reloads; on a gamepad RT, LT and X. `shooter.hurt(damage, fromPoint)` takes
 health off, with a red arc showing where it came from; health comes back on its own after 4 seconds. Shots push
 physics objects. It sets the controller's `onFootstep` and `onLand` for its sounds.
+While loading, it builds the shaders and sends up the pictures for everything in the scene and every shot effect, so
+the first frame and the first shot don't stall. Call `shooter.load()` after your level is in the scene.
 
 | File | |
 |---|---|
@@ -119,8 +121,11 @@ physics objects. It sets the controller's `onFootstep` and `onLand` for its soun
 | `hud.js`, `hud.css` | the corners, crosshair, hit marker, damage arc, red edge when hurt, end card |
 | `pickups.js` | ammo boxes and first-aid kits that come back after a while |
 | `targets.js` | plywood range boards that fall back when shot and stand up again |
+| `range.js` | the demo's map: a training range built from boxes, with WorldClay props. Not needed in your own game |
 
 The models and sounds in `assets/` are WorldClay's own and come under the same MIT licence as the code.
+The range props in `assets/models/props/` (sandbags, oil drums, a jersey barrier, cones, crates, floodlights, warning
+signs) are from the [WorldClay library](https://worldclay.com).
 
 ## Not in it yet
 

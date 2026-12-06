@@ -63,6 +63,30 @@ export class Shooter {
   async load() {
     await Promise.all([this.gun.load(), this.sound.load(), this.pickups.load()]);
     this.fx.attachGun(this.gun);
+    this.warm();
+  }
+
+  // Build the shaders and upload the pictures of everything that first shows on a shot (the muzzle flash, sparks, smoke,
+  // holes, cases) now, while loading. Left to the first shot, the graphics card stalled for half a second.
+  warm() {
+    const g = this.gun, fx = this.fx, r = this.renderer;
+    const hidden = [g.flash, ...g.flash.children, fx.sparks.mesh, ...fx.debris.map((d) => d.mesh)].filter((o) => !o.visible);
+    for (const o of hidden) o.visible = true;
+    // everything is drawn, not just what the camera can see, and every picture in the scene is sent up (the map's too)
+    const culled = [];
+    for (const root of [this.scene, g.viewScene]) root.traverse((o) => {
+      if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; }
+      for (const m of [o.material].flat()) for (const v of Object.values(m || {})) if (v?.isTexture) r.initTexture(v);
+    });
+    for (const m of [...g.flashMats, g.flashGlow, fx.decals.material, fx.dust.material]) {
+      const t = m.map || m.uniforms?.map?.value;
+      if (t) r.initTexture(t);
+    }
+    r.compile(this.scene, this.camera);
+    r.compile(g.viewScene, g.viewCamera);
+    this.render(); // one frame drawn with them all showing (under the loading screen), so their buffers are made too
+    for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
   }
 
   // the floor below a point, by a ray down through the world (null if there is none within `depth` metres)

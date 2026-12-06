@@ -48,7 +48,19 @@ export class Sound {
     this.missing = [];
   }
 
-  unlock() { if (this.ctx.state !== 'running') this.ctx.resume(); }
+  unlock() {
+    if (this.ctx.state === 'running') return;
+    this.ctx.resume();
+    if (this.warmed) return;
+    // a moment of silence through a 3D panner: the browser loads its 3D sound data now, not on the first bullet hit
+    this.warmed = true;
+    const src = this.ctx.createBufferSource(), panner = this.ctx.createPanner();
+    src.buffer = this.ctx.createBuffer(1, 128, this.ctx.sampleRate);
+    panner.panningModel = 'HRTF';
+    src.connect(panner).connect(this.master);
+    src.start();
+    src.onended = () => { src.disconnect(); panner.disconnect(); };
+  }
   set volume(v) { this.master.gain.value = v; }
 
   async load() {

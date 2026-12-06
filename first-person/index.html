@@ -35,7 +35,7 @@
   <div id="overlay">
     <div class="card">
       <h1>First-person controller</h1>
-      <div>three.js and Rapier. Walk the grey-box course: stairs, kerbs, ramps, a crawl space, gaps to jump and crates to shove. The shooting range is behind you, on the left; the red floor hurts.</div>
+      <div>three.js and Rapier, on a basic training range. Boards at 10, 25 and 50 metres down the lanes in front of you; a shoot house on the left; a barricade course and a tower on the right, with low walls, crate steps and a crawl gap. Ammo and first aid are on the table behind you. The striped pad hurts.</div>
       <div class="play">Click to play</div>
       <table>
         <tr><td>Move</td><td>W A S D or arrow keys</td></tr>
@@ -58,6 +58,7 @@
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     import { FirstPersonController } from './controller.js';
     import { Shooter } from './shooter.js';
+    import { buildRange } from './range.js';
 
     await RAPIER.init();
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -71,133 +72,32 @@
     document.body.prepend(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#8fb3d9');
-    scene.fog = new THREE.Fog('#8fb3d9', 40, 120);
+    scene.background = new THREE.Color('#a9c6e2');
+    scene.fog = new THREE.Fog('#a9c6e2', 60, 170);
     scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; // reflections for the gun's metal
     scene.environmentIntensity = 0.5;
-    const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 300);
+    const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 400);
 
     scene.add(new THREE.HemisphereLight('#dfe9ff', '#5a5040', 1.4));
     const sun = new THREE.DirectionalLight('#fff2dd', 2.6);
     sun.position.set(18, 30, 12);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 100 });
+    sun.shadow.mapSize.set(4096, 4096);
+    Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 120 });
     sun.shadow.bias = -0.0005;
     scene.add(sun);
 
-    // a one-metre grid, so distances and speed read at a glance
-    const grid = (() => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 128;
-      const g = c.getContext('2d');
-      g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128);
-      g.fillStyle = '#d4d4d4'; g.fillRect(0, 0, 128, 3); g.fillRect(0, 0, 3, 128);
-      const t = new THREE.CanvasTexture(c);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 8;
-      return t;
-    })();
-    const materials = new Map();
-    function gridMaterial(color, w, d) {
-      const key = `${color} ${w} ${d}`;
-      if (!materials.has(key)) {
-        const map = grid.clone();
-        map.repeat.set(w, d);
-        materials.set(key, new THREE.MeshStandardMaterial({ color, map, roughness: 0.9 }));
-      }
-      return materials.get(key);
-    }
-
-    // a box at (x, y, z) = the middle of its base; rx / rz tilt it (degrees); mass = can be pushed; surface = what bullets
-    // find it's made of (the dust and the sound)
-    const dynamic = [], surfaces = new Map();
-    function box(x, y, z, w, h, d, color = '#c8c8c8', { rx = 0, rz = 0, ry = 0, mass = 0, surface = 'concrete' } = {}) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), gridMaterial(color, Math.max(w, 1), Math.max(d, 1)));
-      mesh.castShadow = mesh.receiveShadow = true;
-      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx * Math.PI / 180, ry * Math.PI / 180, rz * Math.PI / 180));
-      const centre = new THREE.Vector3(0, h / 2, 0).applyQuaternion(q).add(new THREE.Vector3(x, y, z));
-      mesh.position.copy(centre);
-      mesh.quaternion.copy(q);
-      scene.add(mesh);
-      const bodyDesc = mass ? RAPIER.RigidBodyDesc.dynamic() : RAPIER.RigidBodyDesc.fixed();
-      const body = world.createRigidBody(bodyDesc.setTranslation(centre.x, centre.y, centre.z).setRotation(q));
-      const collider = world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setDensity(mass ? mass / (w * h * d) : 1), body);
-      surfaces.set(collider.handle, surface);
-      if (mass) dynamic.push({ mesh, body });
-      return mesh;
-    }
-
-    // ground and walls
-    box(0, -1, 0, 80, 1, 80, '#b9b9b9');
-    for (const [x, z, w, d] of [[0, -40, 80, 1], [0, 40, 80, 1], [-40, 0, 1, 80], [40, 0, 1, 80]]) box(x, 0, z, w, 3, d, '#9a9a9a');
-
-    // stairs: 10 steps of 18 cm up to a deck, and a long ramp down the other side
-    for (let i = 0; i < 10; i++) box(-12, 0, -6 - i * 0.28, 3, 0.18 * (i + 1), 0.28, '#d8c7a8');
-    box(-12, 0, -10.66, 3, 1.8, 4, '#d8c7a8'); // the deck: from the top step (z -8.66) to z -12.66
-    { // the ramp's top surface meets the deck's far edge at 1.8 m and the ground 6.7 m further on
-      const a = 15 * Math.PI / 180, length = 1.8 / Math.sin(a), mid = -12.66 - Math.cos(a) * length / 2;
-      box(-12, 0.9 - 0.2 * Math.cos(a), mid + 0.2 * Math.sin(a), 3, 0.2, length, '#d8c7a8', { rx: -15 });
-    }
-
-    // kerbs: 15 and 30 cm are walked up; 50 cm needs a jump
-    box(-4, 0, -8, 3, 0.15, 2, '#a9c4a0');
-    box(0, 0, -8, 3, 0.3, 2, '#a9c4a0');
-    box(4, 0, -8, 3, 0.5, 2, '#c4a0a0');
-
-    // slopes: 30 degrees climbs, 60 degrees slides you back
-    box(-3, 0, 6, 3, 0.2, 6, '#a0b4c4', { rx: -30 });
-    box(3, 0, 6, 3, 0.2, 6, '#c4a0a0', { rx: -60 });
-
-    // a crawl space with a 1.3 m ceiling: crouch to get through
-    box(12, 0, -2, 0.4, 1.3, 6, '#9a9a9a');
-    box(14.6, 0, -2, 0.4, 1.3, 6, '#9a9a9a');
-    box(13.3, 1.3, -2, 3, 0.3, 6, '#9a9a9a');
-
-    // platforms with gaps to jump
-    let px = 18;
-    for (const [gap, h] of [[0, 0.6], [2.2, 1.0], [2.6, 1.4], [3.0, 1.4]]) { px += gap; box(px, 0, 10, 2, h, 2, '#d8c7a8'); px += 2; }
-
-    // crates to push
-    for (let i = 0; i < 6; i++) box(6 + (i % 3) * 0.75, 0.6 * Math.floor(i / 3), 16, 0.6, 0.6, 0.6, '#c99a5b', { mass: 12, surface: 'wood' });
-    box(10, 0, 18, 1.2, 1.2, 1.2, '#c99a5b', { ry: 20, mass: 60, surface: 'wood' });
-
-    // the shooting range: a bench at the firing line, boards at 8 to 22 metres, a steel plate and a plywood wall to try
-    box(-27, 0, 16, 6, 0.9, 0.6, '#b08d5f', { surface: 'wood' });
-    box(-35, 0, 31, 1.2, 1.2, 0.1, '#7d848c', { surface: 'metal' });
-    box(-19, 0, 31, 2.4, 2, 0.2, '#c9a877', { surface: 'wood' });
-
     const player = new FirstPersonController({ RAPIER, world, camera, domElement: renderer.domElement });
-    const start = new THREE.Vector3(0, 0, 0);
-    player.teleport(start, 0);
+    const range = await buildRange({ RAPIER, world, scene });
+    const { spawn, yaw, dynamic, surfaces, hazard } = range;
+    player.teleport(spawn, yaw);
 
     const shooter = new Shooter({ RAPIER, world, scene, camera, renderer, player, sun, surfaceOf: (collider) => surfaces.get(collider.handle) });
     await shooter.load();
-    for (const [x, z] of [[-32, 24], [-27, 24], [-22, 24], [-30, 30], [-24, 30], [-27, 37]]) shooter.targets.add(new THREE.Vector3(x, 0, z), Math.PI);
-    shooter.pickups.add('ammo', new THREE.Vector3(-31, 0, 14.5));
-    shooter.pickups.add('ammo', new THREE.Vector3(-23, 0, 14.5));
-    shooter.pickups.add('aid', new THREE.Vector3(-27, 0, 5));
+    for (const t of range.targets) shooter.targets.add(t.at, t.yaw);
+    for (const p of range.pickups) shooter.pickups.add(p.kind, p.at);
     shooter.hud.objective('Knock down the range boards');
-    shooter.onRespawn = () => player.teleport(start, 0);
-
-    // a red floor that hurts while you stand on it, to show health going down and coming back
-    const hazard = { x: -27, z: 0, half: 1.5, perSecond: 25 };
-    {
-      const c = document.createElement('canvas');
-      c.width = c.height = 128;
-      const g = c.getContext('2d');
-      g.fillStyle = '#b8352a'; g.fillRect(0, 0, 128, 128);
-      g.strokeStyle = '#f0c94a'; g.lineWidth = 14;
-      for (let i = -128; i < 256; i += 40) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 128, 128); g.stroke(); }
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      const pad = new THREE.Mesh(new THREE.PlaneGeometry(hazard.half * 2, hazard.half * 2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
-      pad.rotation.x = -Math.PI / 2;
-      pad.position.set(hazard.x, 0.005, hazard.z);
-      pad.receiveShadow = true;
-      scene.add(pad);
-    }
+    shooter.onRespawn = () => player.teleport(spawn, yaw);
 
     const overlay = document.getElementById('overlay');
     overlay.addEventListener('click', () => player.lock());
@@ -215,7 +115,7 @@
       timer.update();
       const dt = timer.getDelta();
       player.update(dt);
-      if (player.position.y < -20) player.teleport(start, 0); // fell out of the world
+      if (player.position.y < -20) player.teleport(spawn, yaw); // fell out of the world
       for (const { mesh, body } of dynamic) { mesh.position.copy(body.translation()); mesh.quaternion.copy(body.rotation()); }
       const p = player.position;
       if (player.grounded && Math.abs(p.x - hazard.x) < hazard.half && Math.abs(p.z - hazard.z) < hazard.half) shooter.hurt(hazard.perSecond * Math.min(dt, 0.1));
