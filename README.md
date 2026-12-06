@@ -1,6 +1,10 @@
 # WorldClay controllers
 
-Player controllers for three.js and Rapier, by [WorldClay](https://worldclay.com): free, game-ready 3D assets.
+Player controllers for three.js and Rapier.
+
+![The Test Site at dusk: a robot at the gate](./images/test-site.jpg)
+
+Try the controller in our Test Site Demo on Worldclay.com
 
 | Controller | |
 |---|---|

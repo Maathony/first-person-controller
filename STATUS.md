@@ -42,6 +42,11 @@
   house props and frames looked right in screenshots; no console errors; 40 to 48 draw calls. Frame timing in the
   hidden pane isn't reliable; not played by hand; how hard the drones are is unjudged.
 
+- **Front page line** (6 Dec, founder: "instead of worldclay link, add a 'Try the controller in our Test Site Demo on
+  Worldclay.com' and use one of the hd demo images", then "post without comment i update later"): the README opens
+  with the Test Site gate-at-dusk render (`images/test-site.jpg`, 1920x1080, from the Test Site's 4 Dec renders) and
+  that line, with no link yet; the founder adds it once the demo is on worldclay.com.
+
 ## Waiting on the founder
 - Try the demo by hand (`python -m http.server` in the repo, then open /first-person/). The repo stays private until
   the founder has (founder, 5 Dec: "dont make it live until i test it").
