@@ -53,7 +53,7 @@
   that line, with no link yet; the founder adds it once the demo is on worldclay.com.
 
 ## Waiting on the founder
-- **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/worldclay-controllers, with the
+- **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/first-person-controller (renamed from worldclay-controllers on 6 Dec, founder: "Yes, rename it"; the local folder is still `GitHub\worldclay-controllers`), with the
   shooter, the demo map and the Test Site picture on `main`.
 - The link for "Try the controller in our Test Site Demo on Worldclay.com", once that demo is on worldclay.com.
 - Whether the WorldClay props (now 22) can stay here under MIT (WorldClay's own terms say library files aren't shared
