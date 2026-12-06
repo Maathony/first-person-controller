@@ -1,14 +1,17 @@
-// The demo's map: a basic tactical training range. Six firing lanes with boards at 10, 25 and 50 metres; an open-topped
-// shoot house on the left; a barricade course on the right with a tower (stairs up, a ramp down), low walls, crate steps
-// and a crawl gap; earth berms all round. Dressed with WorldClay props (assets/models/props). Built from plain boxes,
-// so it's easy to change: every box is box(x, y, z, width, height, depth, colour, options).
+// The demo's map: a training ground in three parts round a covered start area.
+//  - the lane, straight ahead: one wide lane with boards that stand still, slide on rails and pop up, out to 50 metres
+//  - the house, to the left: two floors of plywood rooms with stairs, doors that open as you come to them, windows, and
+//    WorldClay furniture, with boards in the rooms to clear
+//  - the turret yard, to the right: get up to two turrets through cover, healing behind it, and shoot them out
+// Built from plain boxes, so it's easy to change: every box is box(x, y, z, width, height, depth, colour, options).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Doors } from './doors.js';
 
 const DEG = Math.PI / 180;
 
 // the WorldClay props: file, what bullets find (dust and sound), and the collider (box = its bounds, post = a thin
-// column up its middle, none)
+// column up its middle, drum = an upright cylinder)
 const PROPS = {
   sandbags: { file: '1950s-sandbag-wall', surface: 'sand', collider: 'box' },
   drum: { file: '1950s-oil-drum', surface: 'metal', collider: 'drum' },
@@ -17,12 +20,19 @@ const PROPS = {
   crate: { file: '1950s-supply-crates-medium', surface: 'wood', collider: 'box' },
   floodlight: { file: '1950s-floodlight-tower', surface: 'metal', collider: 'post' },
   sign: { file: '1950s-warning-sign', surface: 'metal', collider: 'post' },
+  table: { file: '1950s-dining-table', surface: 'wood', collider: 'box' },
+  chair: { file: '1950s-dinette-chair', surface: 'metal', collider: 'box' },
+  cupboard: { file: '1950s-kitchen-base-unit', surface: 'metal', collider: 'box' },
+  drawers: { file: '1950s-kitchen-drawer-unit', surface: 'metal', collider: 'box' },
+  fridge: { file: '1950s-fridge-mint', surface: 'metal', collider: 'box' },
+  desk: { file: '1950s-operator-desk', surface: 'metal', collider: 'box' },
+  sideTable: { file: '1950s-side-table', surface: 'wood', collider: 'box' },
 };
 
-const COLOURS = { dirt: '#b39d77', berm: '#a48a62', concrete: '#bdb9b0', plywood: '#c9a877', frame: '#9c7a4f', steel: '#6f767d' };
+const COLOURS = { dirt: '#b39d77', berm: '#a48a62', concrete: '#bdb9b0', plywood: '#c9a877', frame: '#9c7a4f', steel: '#6f767d', door: '#a8865a' };
 
 // soft blotches of a colour, for the dirt and the berms
-function noiseTexture(repeat) {
+function noiseTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
@@ -35,12 +45,11 @@ function noiseTexture(repeat) {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.repeat.set(repeat, repeat);
   t.anisotropy = 8;
   return t;
 }
 
-// a one-metre grid, so distances and speed read at a glance
+// a one-metre grid, so distances and speed read at a glance (on plywood it reads as sheets)
 function gridTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -54,8 +63,8 @@ function gridTexture() {
   return t;
 }
 
-// big painted text: lane numbers and distance boards
-function label(text, { w = 256, h = 128, bg = '#26282b', fg = '#f2efe6', size = 0.7 } = {}) {
+// big painted text: distance boards and signs
+function label(text, { w = 256, h = 128, bg = '#26282b', fg = '#f2efe6', size = 0.6 } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d');
@@ -69,14 +78,19 @@ function label(text, { w = 256, h = 128, bg = '#26282b', fg = '#f2efe6', size = 
   return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 });
 }
 
+// the yaw (0 looks down -Z) that faces from one point towards another; and the yaw a board needs to face a point
+// (a board's face looks down +Z at yaw 0)
+const yawTo = (fx, fz, tx, tz) => Math.atan2(-(tx - fx), -(tz - fz));
+const faceTo = (fx, fz, tx, tz) => Math.atan2(tx - fx, tz - fz);
+
 /**
- * Build the range into the scene and the Rapier world.
- * @returns {Promise<{ spawn, yaw, dynamic, surfaces, targets, pickups, hazard }>} where the player starts (feet) and
- *   faces, the pushable bodies to sync each frame, collider handle -> surface, and where to put targets and pickups
+ * Build the map into the scene and the Rapier world.
+ * @returns {Promise<object>} spawn (feet) and yaw; dynamic bodies to sync each frame; collider handle -> surface; the
+ *   doors; where targets, pickups and turrets go; and zones (x ranges) for the objective line
  */
-export async function buildRange({ RAPIER, world, scene, base = './' }) {
+export async function buildRange({ RAPIER, world, scene, player, base = './' }) {
   const dynamic = [], surfaces = new Map();
-  const grid = gridTexture(), dirtMap = noiseTexture(1);
+  const grid = gridTexture(), dirtMap = noiseTexture();
   const materials = new Map();
   const material = (color, w, d, kind) => {
     const key = `${color} ${w} ${d} ${kind}`;
@@ -106,81 +120,104 @@ export async function buildRange({ RAPIER, world, scene, base = './' }) {
     return mesh;
   }
 
-  // an axis-aligned plywood wall from (ax, az) to (bx, bz), with door gaps: [centre along the wall, width]
-  function wall(ax, az, bx, bz, doors = [], { h = 2.4, t = 0.15, color = COLOURS.plywood } = {}) {
+  // An axis-aligned plywood wall from (ax, az) to (bx, bz), standing on y. openings: [centre along the wall, width,
+  // bottom, top] (a door is [c, w], from the floor to 2.1 m; a window [c, w, 1, 2])
+  function wall(ax, az, bx, bz, openings = [], { y = 0, h = 2.55, t = 0.15, color = COLOURS.plywood } = {}) {
     const alongX = az === bz, a = alongX ? Math.min(ax, bx) : Math.min(az, bz), b = alongX ? Math.max(ax, bx) : Math.max(az, bz);
-    const cuts = doors.map(([c, w]) => [c - w / 2, c + w / 2]).sort((p, q) => p[0] - q[0]);
+    const piece = (c0, c1, y0, y1) => {
+      if (c1 - c0 < 0.02 || y1 - y0 < 0.02) return;
+      const mid = (c0 + c1) / 2, len = c1 - c0;
+      if (alongX) box(mid, y + y0, az, len, y1 - y0, t, color, { surface: 'wood' });
+      else box(ax, y + y0, mid, len, y1 - y0, t, color, { ry: 90, surface: 'wood' }); // (turned, so its sheets run the right way)
+    };
+    const cuts = openings.map(([c, w, bottom = 0, top = 2.1]) => ({ c0: c - w / 2, c1: c + w / 2, bottom, top })).sort((p, q) => p.c0 - q.c0);
     let from = a;
-    for (const [c0, c1] of [...cuts, [b, b]]) {
-      if (c0 - from > 0.05) {
-        const mid = (from + c0) / 2, len = c0 - from;
-        if (alongX) box(mid, 0, az, len, h, t, color, { surface: 'wood' }); else box(ax, 0, mid, t, h, len, color, { surface: 'wood' });
-      }
-      from = c1;
+    for (const o of cuts) {
+      piece(from, o.c0, 0, h); // solid up to the opening
+      piece(o.c0, o.c1, 0, o.bottom); // under a window
+      piece(o.c0, o.c1, o.top, h); // over it
+      from = o.c1;
     }
+    piece(from, b, 0, h);
   }
 
-  // ---- the ground, the concrete firing pad and the berms ----
-  box(0, -1, -10, 100, 1, 112, COLOURS.dirt, { surface: 'dirt', look: 'dirt', shadow: false });
-  box(0, -0.03, 24, 36, 0.05, 14, COLOURS.concrete, { surface: 'concrete', shadow: false });
+  // ---- the ground, the berms round it, and the covered start area ----
+  box(1, -1, -27, 90, 1, 82, COLOURS.dirt, { surface: 'dirt', look: 'dirt', shadow: false });
   const berm = (x, z, w, d, h) => box(x, 0, z, w, h, d, COLOURS.berm, { surface: 'dirt', look: 'dirt' });
-  berm(0, -61, 104, 8, 6); // the backstop behind the targets
-  berm(-50, -10, 6, 112, 3.5); berm(50, -10, 6, 112, 3.5); berm(0, 44, 104, 4, 3);
-  // its sloped face, so it reads as an earth bank
-  box(0, 0, -55.4, 100, 0.3, 7.5, COLOURS.berm, { rx: 52, surface: 'dirt', look: 'dirt' });
+  berm(1, -66, 90, 4, 6); berm(-43, -27, 2, 82, 3.5); berm(45, -27, 2, 82, 3.5); berm(1, 13, 90, 2, 3);
+  box(0, -0.03, -1, 14, 0.05, 14, COLOURS.concrete, { surface: 'concrete', shadow: false }); // the pad: x -7..7, z -8..6
+  for (const x of [-6.8, 6.8]) for (const z of [-7.8, 2]) box(x, 0, z, 0.2, 3, 0.2, COLOURS.steel, { surface: 'metal' });
+  box(0, 3, -2.9, 14, 0.15, 10.2, '#8d9399', { surface: 'metal' }); // its roof
+  box(-4.5, 0, 1.2, 2.4, 0.9, 0.9, COLOURS.frame, { surface: 'wood' }); // the stores table
+  // signs to each part
+  const sign = (text, x, z, yaw) => {
+    box(x, 0, z, 0.08, 1.5, 0.08, COLOURS.steel, { surface: 'metal' });
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), label(text, { w: 384, h: 120, bg: '#f2efe6', fg: '#26282b' }));
+    b.position.set(x, 1.75, z); b.rotation.y = yaw; b.castShadow = true;
+    scene.add(b);
+  };
+  sign('◀ HOUSE', -5.5, -2, 0);
+  sign('TURRETS ▶', 5.5, -2, 0);
 
-  // ---- the firing line: six bays with dividers, a waist-high counter in each, numbers on the floor ----
-  const lanes = [-10, -6, -2, 2, 6, 10];
-  for (const x of [-12, -8, -4, 0, 4, 8, 12]) box(x, 0, 18, 0.1, 1.5, 2.6, COLOURS.plywood, { surface: 'wood' });
-  lanes.forEach((x, i) => {
-    box(x, 0, 17.1, 3.6, 0.95, 0.5, COLOURS.frame, { surface: 'wood' });
-    const n = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), label(String(i + 1), { w: 128, h: 128, size: 0.75 }));
-    n.rotation.x = -Math.PI / 2; n.position.set(x, 0.025, 19.6); n.receiveShadow = true;
-    scene.add(n);
-  });
-  // a roof over the firing line, on steel posts
-  for (const x of [-13, 0, 13]) for (const z of [16.6, 23]) box(x, 0, z, 0.2, 3, 0.2, COLOURS.steel, { surface: 'metal' });
-  box(0, 3, 19.8, 27, 0.15, 7.4, '#8d9399', { surface: 'metal' });
-  // distance boards down the left side of the lanes
-  const ranges = [[7, '10 m'], [-8, '25 m'], [-33, '50 m']];
-  for (const [z, text] of ranges) {
-    box(-13.6, 0, z, 0.1, 1.4, 0.1, COLOURS.steel, { surface: 'metal' });
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), label(text, { bg: '#f2efe6', fg: '#26282b' }));
-    b.position.set(-13.6, 1.7, z + 0.06); b.castShadow = true;
+  // ---- the lane: one wide lane between banks, a counter at the firing line ----
+  berm(-9, -36, 2, 56, 3); berm(9, -36, 2, 56, 3);
+  box(0, 0, -7, 8, 0.95, 0.5, COLOURS.frame, { surface: 'wood' });
+  const rail = (x, z, length) => box(x, 0, z, length + 0.6, 0.06, 0.14, COLOURS.steel, { surface: 'metal', shadow: false });
+  const lane = [ // [x, z, { slide, speed, popup }]
+    [-3, -17], [0, -17], [3, -17], // 10 m, standing still
+    [0, -22, { slide: 6, speed: 1.4 }], // 15 m, walking pace
+    [-3.5, -27, { popup: [2, 3] }], [3.5, -27, { popup: [2, 3] }], // 20 m, up for two seconds
+    [-2.5, -32], [2.5, -32], // 25 m
+    [0, -37, { slide: 8, speed: 3.2 }], // 30 m, a run
+    [-2, -47, { popup: [2.5, 3.5] }], [2, -47, { popup: [2.5, 3.5] }], // 40 m
+    [0, -57], // 50 m
+  ];
+  for (const [x, z, o] of lane) if (o?.slide) rail(x, z, o.slide);
+  for (const [z, text] of [[-17, '10 m'], [-22, '15 m'], [-27, '20 m'], [-32, '25 m'], [-37, '30 m'], [-47, '40 m'], [-57, '50 m']]) {
+    box(-7.4, 0, z, 0.1, 1.2, 0.1, COLOURS.steel, { surface: 'metal' });
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), label(text, { bg: '#f2efe6', fg: '#26282b', size: 0.7 }));
+    b.position.set(-7.4, 1.5, z + 0.06); b.castShadow = true;
     scene.add(b);
   }
 
-  // ---- the shoot house: three rooms, open to the sky ----
-  wall(-42, 0, -26, 0, [[-34, 1.3]]); // front, with the way in
-  wall(-42, -20, -26, -20);
-  wall(-42, 0, -42, -20);
-  wall(-26, 0, -26, -20, [[-5, 1.2]]); // a side door
-  wall(-42, -10, -26, -10, [[-38, 1.2], [-30, 1.2]]);
-  wall(-34, -10, -34, -20, [[-15, 1.2]]);
+  // ---- the house: x -36..-20, z -12..0, two floors (the upper floor at 2.7 m, open to the sky) ----
+  const UP = 2.7, doorMat = new THREE.MeshStandardMaterial({ color: COLOURS.door, roughness: 0.8 });
+  const win = (c, w = 1.2) => [c, w, 1, 2];
+  // ground floor: a hall with the stairs and the way in (east), a kitchen (north-west) and an office (south-west) with
+  // a back door
+  wall(-36, 0, -20, 0, [win(-31, 1.4)]);
+  wall(-36, -12, -20, -12, [win(-31, 1.4), win(-23)]);
+  wall(-36, 0, -36, -12, [win(-3), [-9, 1]]);
+  wall(-20, 0, -20, -12, [[-9, 1]]);
+  wall(-26, 0, -26, -12, [[-3, 1], [-9.5, 1]]);
+  wall(-36, -6, -26, -6, [[-31, 1.2]]); // an open doorway between kitchen and office
+  // the upper floor, with the stairwell left open (x -22..-20, z 0..-5.7) and a rail round it
+  box(-29, UP - 0.15, -6, 14, 0.15, 12, COLOURS.plywood, { surface: 'wood' });
+  box(-21, UP - 0.15, -8.85, 2, 0.15, 6.3, COLOURS.plywood, { surface: 'wood' });
+  box(-22, UP, -2.9, 0.1, 1.0, 5.6, COLOURS.frame, { surface: 'wood' });
+  // the stairs: 15 steps of 18 cm from the hall up to the landing
+  for (let i = 0; i < 15; i++) box(-21.05, 0, -1.64 - i * 0.28, 1.8, 0.18 * (i + 1), 0.28, COLOURS.frame, { surface: 'wood' });
+  // upstairs: the landing over the hall, a bedroom and a back room
+  const top = { y: UP, h: 2.5 };
+  wall(-36, 0, -20, 0, [win(-31, 1.4)], top);
+  wall(-36, -12, -20, -12, [win(-31, 1.4)], top);
+  wall(-36, 0, -36, -12, [win(-3), win(-9)], top);
+  wall(-20, 0, -20, -12, [win(-9)], top);
+  wall(-26, 0, -26, -12, [[-3, 1], [-9.5, 1]], top);
+  wall(-36, -6, -26, -6, [], top);
+  // doors that open as you come to them
+  const doors = new Doors({ RAPIER, world, scene, player });
+  for (const d of [
+    { x: -20, z: -9, along: 'z', hinge: 1 }, { x: -36, z: -9, along: 'z', hinge: -1 },
+    { x: -26, z: -3, along: 'z', hinge: 1 }, { x: -26, z: -9.5, along: 'z', hinge: -1 },
+    { x: -26, z: -3, y: UP, along: 'z', hinge: 1 }, { x: -26, z: -9.5, y: UP, along: 'z', hinge: -1 },
+  ]) surfaces.set(doors.add({ width: 0.95, material: doorMat, ...d }).collider.handle, 'wood');
 
-  // ---- the barricade course and the tower ----
-  // tower: 10 steps of 18 cm up to a deck 1.8 m high, and a 15 degree ramp down the far side
-  for (let i = 0; i < 10; i++) box(30, 0, 10 - i * 0.28, 3, 0.18 * (i + 1), 0.28, COLOURS.plywood, { surface: 'wood' });
-  box(30, 0, 5.34, 3, 1.8, 4, COLOURS.frame, { surface: 'wood' });
-  {
-    const a = 15 * DEG, length = 1.8 / Math.sin(a), mid = 3.34 - Math.cos(a) * length / 2;
-    box(30, 0.9 - 0.2 * Math.cos(a), mid + 0.2 * Math.sin(a), 3, 0.2, length, COLOURS.plywood, { rx: -15, surface: 'wood' });
-  }
-  // a window wall to shoot through
-  for (const x of [20, 25, 30, 35, 40]) box(x, 0, -18, 0.3, 2.4, 0.3, COLOURS.frame, { surface: 'wood' });
-  for (const x of [22.5, 27.5, 32.5, 37.5]) {
-    box(x, 0, -18, 4.7, 1.0, 0.15, COLOURS.plywood, { surface: 'wood' });
-    box(x, 1.9, -18, 4.7, 0.5, 0.15, COLOURS.plywood, { surface: 'wood' });
-  }
-  // low walls (30 cm walks up, 50 cm needs a jump) and crate steps to climb
-  box(21, 0, 4, 3, 0.3, 0.6, COLOURS.concrete);
-  box(21, 0, 0, 3, 0.5, 0.6, COLOURS.concrete);
-  let px = 36;
-  for (const [gap, h] of [[0, 0.6], [1.6, 1.0], [1.8, 1.4]]) { px += gap; box(px, 0, -4, 1.6, h, 1.6, COLOURS.frame, { surface: 'wood' }); px += 1.6; }
-  // a crawl gap with a 1.3 m roof: crouch to get through
-  box(40, 0, 10, 0.3, 1.3, 5, COLOURS.plywood, { surface: 'wood' });
-  box(42.6, 0, 10, 0.3, 1.3, 5, COLOURS.plywood, { surface: 'wood' });
-  box(41.3, 1.3, 10, 2.9, 0.2, 5, COLOURS.plywood, { surface: 'wood' });
+  // ---- the turret yard: x 16..36, from z -7 out to two turrets, with cover all the way ----
+  berm(13, -36, 2, 56, 3.5); berm(39, -36, 2, 56, 3.5);
+  const panel = (x, z, w, yaw = 0) => box(x, 0, z, w, 2.4, 0.15, COLOURS.plywood, { ry: yaw, surface: 'wood' });
+  panel(25, -7, 6); // you start behind this
+  panel(19.5, -24, 3); panel(25, -36, 4); panel(33, -45, 3, 20);
 
   // ---- WorldClay props ----
   const loader = new GLTFLoader(), url = (f) => new URL(`assets/models/props/${f}.glb`, new URL(base, location.href)).href;
@@ -203,7 +240,6 @@ export async function buildRange({ RAPIER, world, scene, base = './' }) {
     copy.position.set(-mid.x, -mid.y, -mid.z);
     holder.add(copy);
     scene.add(holder);
-    if (P.collider === 'none') return holder;
     const body = world.createRigidBody((mass ? RAPIER.RigidBodyDesc.dynamic() : RAPIER.RigidBodyDesc.fixed()).setTranslation(centre.x, centre.y, centre.z).setRotation(q));
     const desc = P.collider === 'post' ? RAPIER.ColliderDesc.cuboid(0.1, size.y / 2, 0.1)
       : P.collider === 'drum' ? RAPIER.ColliderDesc.cylinder(size.y / 2, size.x / 2)
@@ -214,53 +250,51 @@ export async function buildRange({ RAPIER, world, scene, base = './' }) {
     return holder;
   }
 
-  // the firing line: floodlights either side, cones at each distance, warning signs at the backstop
-  prop('floodlight', -16.5, 21, 30);
-  prop('floodlight', 16.5, 21, -30);
-  for (const [z] of ranges) { prop('cone', -12.6, z); prop('cone', 12.6, z); }
-  prop('sign', -10, -50, 0); prop('sign', 10, -50, 0);
-  // stores behind the firing line
-  box(-4, 0, 30, 3, 0.9, 1, COLOURS.frame, { surface: 'wood' }); // a table
-  prop('crate', -8, 31, 10); prop('crate', -8.2, 31.1, -5, { y: 0.48 }); prop('crate', 0.5, 31, 80);
-  prop('crate', 3, 33, 0, { mass: 25 }); prop('crate', 4.2, 32, 30, { mass: 25 });
-  // the barricade course: barriers, sandbags, drums
-  prop('barrier', 22, -7, 0); prop('barrier', 36, -11, 18); prop('barrier', 26, -26, -10);
-  prop('sandbags', 27.9, -12, 0); prop('sandbags', 30, -12, 0);
-  prop('sandbags', 28.9, 5.3, 90, { y: 1.8 }); // on the tower deck, as cover (along one side, clear of the way down)
-  for (const [x, z] of [[40, 1], [40.7, 1.3], [40.3, 1.9], [41.2, 0.6], [39.6, 1.8]]) prop('drum', x, z, Math.random() * 360, { mass: 18 });
-  prop('crate', 24, -15, 15); prop('crate', 23.6, -15.2, -10, { y: 0.48 });
-  prop('sign', 17, 15, 200); // by the hazard pad
-  // the shoot house's entrance
-  prop('sandbags', -38.5, 3.5, 0); prop('sandbags', -29.5, 3.5, 0);
-  prop('drum', -27.5, -2, 0); prop('drum', -40.8, -18.8, 0);
+  // the start area
+  prop('floodlight', -8.2, 4.5, 40); prop('floodlight', 8.2, 4.5, -40);
+  prop('crate', -6, 4.6, 10); prop('crate', -6.1, 4.7, -6, { y: 0.48 }); prop('crate', 6, 4.8, -15, { mass: 25 });
+  for (const z of [-17, -32, -57]) { prop('cone', -6.4, z); prop('cone', 6.4, z); }
+  // the house: kitchen, office, and some upstairs
+  prop('fridge', -35.4, -0.47, 180);
+  prop('cupboard', -34.4, -0.42, 180); prop('drawers', -33.8, -0.42, 180); prop('cupboard', -33.2, -0.42, 180);
+  prop('table', -31, -3.4, 0);
+  prop('chair', -31.4, -2.4, 180, { mass: 7 }); prop('chair', -30.4, -4.4, 0, { mass: 7 }); prop('chair', -32.4, -4.3, 10, { mass: 7 });
+  prop('desk', -33, -11.48, 0); prop('chair', -33, -10.6, 180, { mass: 7 });
+  prop('sideTable', -26.5, -6.5, 0); prop('crate', -27, -11.5, 0); prop('crate', -27.1, -11.4, 12, { y: 0.48 });
+  prop('sideTable', -35.5, -0.5, 0, { y: UP }); prop('chair', -34, -3.5, 60, { y: UP, mass: 7 });
+  prop('crate', -29.5, -0.5, 0, { y: UP }); prop('table', -31, -9.5, 90, { y: UP });
+  prop('crate', -35.3, -11.5, 90, { y: UP }); prop('crate', -35.3, -11.5, 80, { y: UP + 0.48 });
+  // the turret yard: barriers and sandbags low enough to crouch behind, drums, warning signs at the way in
+  prop('sign', 21.5, -5, 180); prop('sign', 28.5, -5, 180);
+  prop('barrier', 20, -13, 0); prop('barrier', 31, -15, 10); prop('sandbags', 26, -19, 0);
+  prop('barrier', 29, -25, -15); prop('sandbags', 33, -33, 0); prop('barrier', 20, -41, 0);
+  prop('sandbags', 30, -43, 0); prop('barrier', 24.5, -48, 0);
+  for (const [x, z] of [[22.5, -29], [23.2, -29.4], [22.8, -30.1]]) prop('drum', x, z, Math.random() * 360, { mass: 18 });
 
-  // where the shooter puts targets (feet, yaw) and pickups, and the hazard pad
+  // where the boards, pickups and turrets go
+  const at = (x, z, yaw, o = {}, y = 0) => ({ at: new THREE.Vector3(x, y, z), yaw, ...o });
   const targets = [
-    // (staggered across each lane, so a near board doesn't hide the far one)
-    ...lanes.map((x) => [x - 0.9, 7, 0]), ...lanes.map((x) => [x + 0.9, -8, 0]), [-10, -33, 0], [-2, -33, 0], [6, -33, 0],
-    [-38, -4, 45], [-29, -7, -35], [-39, -17, 8], [-36.5, -14, -20], [-28, -17, -16], [-30.5, -12.5, -125], // in the shoot house, facing its doors
-    [27, -24, 0], [33, -30, 0], [38, -22, 0], [23, -32, 0], // behind the window wall
-  ].map(([x, z, yaw]) => ({ at: new THREE.Vector3(x, 0, z), yaw: yaw * DEG }));
+    ...lane.map(([x, z, o]) => at(x, z, 0, o)),
+    // the house, each facing the way you come in
+    at(-23.5, -11, faceTo(-23.5, -11, -20, -9)), at(-34.5, -4.5, faceTo(-34.5, -4.5, -26, -3)), at(-28, -1, faceTo(-28, -1, -26, -3)),
+    at(-34.5, -7, faceTo(-34.5, -7, -26, -9.5)), at(-28.5, -10.8, faceTo(-28.5, -10.8, -26, -9.5)),
+    at(-25, -11.3, faceTo(-25, -11.3, -21, -5.7), {}, UP), at(-35, -1.2, faceTo(-35, -1.2, -26, -3), {}, UP),
+    at(-30, -5.4, faceTo(-30, -5.4, -26, -3), {}, UP), at(-34.8, -10.8, faceTo(-34.8, -10.8, -26, -9.5), {}, UP),
+    at(-28.5, -7, faceTo(-28.5, -7, -26, -9.5), {}, UP),
+  ];
   const pickups = [
-    ['ammo', -5, 29.2], ['ammo', -3, 29.2], ['aid', -6.3, 28.6],
-    ['ammo', -32.5, 2.6], ['ammo', 27, 12.5], ['aid', 20, 12.5],
+    ['ammo', -4.6, 2.3], ['ammo', -3.4, 2.3], ['aid', 4, 2.3], // the start area
+    ['ammo', -18.5, -10], // outside the house
+    ['ammo', 23, -4.5], ['aid', 27, -4.5], ['aid', 19.5, -22.8], ['aid', 25, -34.8], ['ammo', 26.5, -34.8], // the turret yard
   ].map(([kind, x, z]) => ({ kind, at: new THREE.Vector3(x, 0, z) }));
-  const hazard = { x: 20, z: 16, half: 1.5, perSecond: 25 };
-  {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d');
-    g.fillStyle = '#b8352a'; g.fillRect(0, 0, 128, 128);
-    g.strokeStyle = '#f0c94a'; g.lineWidth = 14;
-    for (let i = -128; i < 256; i += 40) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 128, 128); g.stroke(); }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    const pad = new THREE.Mesh(new THREE.PlaneGeometry(hazard.half * 2, hazard.half * 2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
-    pad.rotation.x = -Math.PI / 2;
-    pad.position.set(hazard.x, 0.01, hazard.z);
-    pad.receiveShadow = true;
-    scene.add(pad);
-  }
-
-  return { spawn: new THREE.Vector3(-2, 0, 21), yaw: 0, dynamic, surfaces, targets, pickups, hazard };
+  const turrets = [
+    { at: new THREE.Vector3(26, 0, -55), yaw: Math.PI },
+    { at: new THREE.Vector3(34, 0, -31), yaw: yawTo(34, -31, 25, -4) },
+  ];
+  const zones = [ // the objective line, by where you are
+    { minX: -Infinity, maxX: -15, text: 'House: clear every room, both floors' },
+    { minX: 12, maxX: Infinity, text: 'Turret yard: get close through cover and take out both turrets' },
+    { minX: -Infinity, maxX: Infinity, text: 'Lane: boards stand still, slide and pop up · left the house, right the turrets' },
+  ];
+  return { spawn: new THREE.Vector3(0, 0, 3), yaw: 0, dynamic, surfaces, doors, targets, pickups, turrets, zones };
 }

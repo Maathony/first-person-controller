@@ -35,7 +35,7 @@
   <div id="overlay">
     <div class="card">
       <h1>First-person controller</h1>
-      <div>three.js and Rapier, on a basic training range. Boards at 10, 25 and 50 metres down the lanes in front of you; a shoot house on the left; a barricade course and a tower on the right, with low walls, crate steps and a crawl gap. Ammo and first aid are on the table behind you. The striped pad hurts.</div>
+      <div>three.js and Rapier, on a training ground. Straight ahead, a lane with boards that stand, slide and pop up. To the left, a two-storey house to clear, with doors that open as you reach them. To the right, a yard with two turrets: get close through cover, heal behind it, and shoot them out. Ammo and first aid are by the table.</div>
       <div class="play">Click to play</div>
       <table>
         <tr><td>Move</td><td>W A S D or arrow keys</td></tr>
@@ -59,6 +59,7 @@
     import { FirstPersonController } from './controller.js';
     import { Shooter } from './shooter.js';
     import { buildRange } from './range.js';
+    import { Turrets } from './turret.js';
 
     await RAPIER.init();
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -88,16 +89,21 @@
     scene.add(sun);
 
     const player = new FirstPersonController({ RAPIER, world, camera, domElement: renderer.domElement });
-    const range = await buildRange({ RAPIER, world, scene });
-    const { spawn, yaw, dynamic, surfaces, hazard } = range;
+    const range = await buildRange({ RAPIER, world, scene, player });
+    const { spawn, yaw, dynamic, surfaces, doors } = range;
     player.teleport(spawn, yaw);
 
     const shooter = new Shooter({ RAPIER, world, scene, camera, renderer, player, sun, surfaceOf: (collider) => surfaces.get(collider.handle) });
+    const turrets = new Turrets({ RAPIER, world, scene, player, shooter });
+    for (const t of range.turrets) turrets.add(t.at, t.yaw);
+    for (const t of range.targets) shooter.targets.add(t.at, t.yaw, t);
+    for (const t of turrets.list) t.laser.visible = true; // (drawn once while loading, so it's ready)
     await shooter.load();
-    for (const t of range.targets) shooter.targets.add(t.at, t.yaw);
     for (const p of range.pickups) shooter.pickups.add(p.kind, p.at);
-    shooter.hud.objective('Knock down the range boards');
-    shooter.onRespawn = () => player.teleport(spawn, yaw);
+    shooter.warm(); // (again, for the pickups' models)
+    for (const t of turrets.list) t.laser.visible = false;
+    shooter.onHit = (collider) => turrets.hit(collider);
+    shooter.onRespawn = () => { player.teleport(spawn, yaw); doors.reset(); turrets.reset(); };
 
     const overlay = document.getElementById('overlay');
     overlay.addEventListener('click', () => player.lock());
@@ -110,20 +116,23 @@
       shooter.setSize(innerWidth, innerHeight);
     });
 
+    let lastZone = null;
     const timer = new THREE.Timer();
     renderer.setAnimationLoop(() => {
       timer.update();
       const dt = timer.getDelta();
+      doors.update(dt);
       player.update(dt);
       if (player.position.y < -20) player.teleport(spawn, yaw); // fell out of the world
       for (const { mesh, body } of dynamic) { mesh.position.copy(body.translation()); mesh.quaternion.copy(body.rotation()); }
-      const p = player.position;
-      if (player.grounded && Math.abs(p.x - hazard.x) < hazard.half && Math.abs(p.z - hazard.z) < hazard.half) shooter.hurt(hazard.perSecond * Math.min(dt, 0.1));
+      turrets.update(dt);
+      const x = player.position.x, zone = range.zones.find((z) => x >= z.minX && x < z.maxX);
+      if (zone !== lastZone) { lastZone = zone; shooter.hud.objective(zone.text); }
       shooter.update(dt);
       shooter.render();
     });
     document.getElementById('loading').remove();
-    window.demo = { player, shooter, world, RAPIER, dynamic }; // handy in the console
+    window.demo = { player, shooter, world, RAPIER, dynamic, doors, turrets }; // handy in the console
   </script>
 </body>
 </html>

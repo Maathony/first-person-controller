@@ -109,7 +109,9 @@ renderer.setAnimationLoop(() => {
 
 Left mouse fires, right mouse aims, R reloads; on a gamepad RT, LT and X. `shooter.hurt(damage, fromPoint)` takes
 health off, with a red arc showing where it came from; health comes back on its own after 4 seconds. Shots push
-physics objects. It sets the controller's `onFootstep` and `onLand` for its sounds.
+physics objects. It sets the controller's `onFootstep` and `onLand` for its sounds. `shooter.onHit = (collider, point) =>
+'hit' | 'kill' | null` lets something of yours take rounds that strike the world (the demo's turrets do), with the hit
+marker and tick.
 While loading, it builds the shaders and sends up the pictures for everything in the scene and every shot effect, so
 the first frame and the first shot don't stall. Call `shooter.load()` after your level is in the scene.
 
@@ -120,12 +122,15 @@ the first frame and the first shot don't stall. Call `shooter.load()` after your
 | `sound.js` | the sounds, placed in the world, with several takes of the common ones |
 | `hud.js`, `hud.css` | the corners, crosshair, hit marker, damage arc, red edge when hurt, end card |
 | `pickups.js` | ammo boxes and first-aid kits that come back after a while |
-| `targets.js` | plywood range boards that fall back when shot and stand up again |
-| `range.js` | the demo's map: a training range built from boxes, with WorldClay props. Not needed in your own game |
+| `targets.js` | plywood range boards that fall back when shot and stand up again; `add(at, yaw, { slide, speed, popup })` makes one run to and fro or pop up |
+| `doors.js` | doors that open by themselves as you walk up, swing away from you without hitting walls, and shut once you've gone |
+| `turret.js` | a sentry turret: laser, wind-up, bursts, limited turning speed; ten hits put it down for 10 seconds. Hook it up with `shooter.onHit` |
+| `range.js` | the demo's map: a start area, a lane, a two-storey house and a turret yard, built from boxes with WorldClay props. Not needed in your own game |
 
 The models and sounds in `assets/` are WorldClay's own and come under the same MIT licence as the code.
-The range props in `assets/models/props/` (sandbags, oil drums, a jersey barrier, cones, crates, floodlights, warning
-signs) are from the [WorldClay library](https://worldclay.com).
+The props in `assets/models/props/` (sandbags, oil drums, a jersey barrier, cones, crates, floodlights, warning signs,
+and the house's table, chairs, kitchen units, fridge, desk and side table) are from the
+[WorldClay library](https://worldclay.com).
 
 ## Not in it yet
 

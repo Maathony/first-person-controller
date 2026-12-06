@@ -49,6 +49,7 @@ export class Shooter {
     this.dead = false;
     this.time = 0; // seconds played, for the HUD's clock
     this.onRespawn = null; // () => void: put the player back at the start
+    this.onHit = null; // (collider, point) => 'hit' | 'kill' | null: a round struck the world; say so if it hit something that counts
     this.mouse = { fire: false, aim: false };
     this.padReload = false;
 
@@ -141,6 +142,8 @@ export class Shooter {
       const kind = this.surfaceOf(hit.collider, end, _n) || 'concrete';
       this.fx.impact(end, _n, kind);
       if (Math.random() < 0.75) this.sound.play(SURFACE_SOUND[kind] || 'hit-wood', { at: end, rate: 0.9 + Math.random() * 0.25, volume: 0.8 + Math.random() * 0.2 });
+      const took = this.onHit?.(hit.collider, end);
+      if (took) { this.hud.hit(took === 'kill'); this.sound.play(took === 'kill' ? 'kill-tick' : 'hit-tick', { rate: 0.96 + Math.random() * 0.08 }); }
       const body = hit.collider.parent();
       if (body?.isDynamic()) body.applyImpulseAtPoint({ x: dir.x * LIFE.push, y: dir.y * LIFE.push, z: dir.z * LIFE.push }, end, true);
     } else end = origin.clone().addScaledVector(dir, GUN.range);

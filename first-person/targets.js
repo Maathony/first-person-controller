@@ -1,4 +1,5 @@
-// Range targets: plywood boards on a post that fall back when shot and stand up again a few seconds later.
+// Range targets: plywood boards on a post that fall back when shot and stand up again a few seconds later. A board can
+// also slide to and fro on a rail, or pop up for a moment and drop again.
 import * as THREE from 'three';
 
 const BOARD = { w: 0.56, h: 1.0, at: 0.5, back: 3.5 }; // metres; the board's foot is `at` high on its post; seconds down
@@ -36,8 +37,15 @@ export class Targets {
 
   get down() { return this.list.filter((t) => t.down).length; }
 
-  // a board standing at position (its foot), facing +z turned by yaw (radians)
-  add(position, yaw = 0) {
+  /**
+   * A board standing at position (its foot), facing +z turned by yaw (radians).
+   * @param {object} [options]
+   * @param {number} [options.slide]  metres it runs to and fro, side to side across its face (0 = stands still)
+   * @param {number} [options.speed]  metres a second at the middle of its run
+   * @param {number[]} [options.popup]  [seconds up, seconds down]: it lies flat and stands up for a moment, out of time
+   *   with the others
+   */
+  add(position, yaw = 0, { slide = 0, speed = 1.5, popup = null } = {}) {
     const root = new THREE.Group();
     root.position.copy(position);
     root.rotation.y = yaw;
@@ -49,7 +57,9 @@ export class Targets {
     root.add(post, hinge);
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.scene.add(root);
-    const t = { root, hinge, board, down: 0, angle: 0, vel: 0, timer: 0 };
+    const t = { root, hinge, board, down: 0, angle: 0, vel: 0, timer: 0, home: position.clone(), yaw, slide, speed, phase: Math.random() * 6.28,
+      popup, hidden: !!popup, popTimer: popup ? Math.random() * popup[1] : 0 };
+    if (popup) t.angle = -Math.PI / 2;
     this.list.push(t);
     return t;
   }
@@ -58,7 +68,7 @@ export class Targets {
   raycast(origin, dir, maxDist) {
     let best = null;
     for (const t of this.list) {
-      if (t.down) continue;
+      if (t.down || t.hidden) continue;
       t.board.updateMatrixWorld(true);
       _inv.copy(t.board.matrixWorld).invert();
       _ray.origin.copy(origin).applyMatrix4(_inv);
@@ -79,17 +89,31 @@ export class Targets {
 
   update(dt) {
     for (const t of this.list) {
+      if (t.slide) { // to and fro, easing at each end
+        t.phase += dt * t.speed / (t.slide / 2);
+        const off = Math.sin(t.phase) * t.slide / 2;
+        t.root.position.set(t.home.x + Math.cos(t.yaw) * off, t.home.y, t.home.z - Math.sin(t.yaw) * off);
+      }
+      if (t.popup && !t.down && (t.popTimer -= dt) <= 0) { // up for a moment, then flat again
+        t.hidden = !t.hidden;
+        t.popTimer = t.hidden ? t.popup[1] * (0.7 + Math.random() * 0.6) : t.popup[0];
+      }
       if (t.down) {
         t.vel -= 30 * dt;
         t.angle += t.vel * dt;
         if (t.angle < -Math.PI / 2) { t.angle = -Math.PI / 2; t.vel = -t.vel * 0.25; }
-        if ((t.timer -= dt) <= 0) { t.down = 0; t.vel = 0; }
-      } else t.angle += (0 - t.angle) * (1 - Math.exp(-6 * dt));
+        if ((t.timer -= dt) <= 0) { t.down = 0; t.vel = 0; if (t.popup) { t.hidden = true; t.popTimer = t.popup[1]; } }
+      } else t.angle += ((t.hidden ? -Math.PI / 2 : 0) - t.angle) * (1 - Math.exp(-(t.hidden ? 6 : 14) * dt));
       t.hinge.rotation.x = t.angle;
     }
   }
 
-  reset() { for (const t of this.list) { t.down = 0; t.angle = 0; t.vel = 0; t.hinge.rotation.x = 0; } }
+  reset() {
+    for (const t of this.list) {
+      t.down = 0; t.vel = 0; t.hidden = !!t.popup; t.angle = t.hidden ? -Math.PI / 2 : 0; t.hinge.rotation.x = t.angle;
+      if (t.popup) t.popTimer = Math.random() * t.popup[1];
+    }
+  }
 }
 
 const _inv = new THREE.Matrix4(), _ray = new THREE.Ray(), _p = new THREE.Vector3();

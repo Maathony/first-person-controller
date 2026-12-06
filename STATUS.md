@@ -19,19 +19,26 @@
 - **First-shot stall fixed** (6 Dec, founder: "FPS drop on first gunshot"): the first shot took 555 ms because the
   graphics card built the flash, spark and smoke shaders then. `shooter.load()` now builds them, and sends up every
   picture in the scene, while loading. Measured in the pane: first shot about 11 ms, later shots 5 to 9 ms.
-- **New demo map: a training range** (6 Dec, founder: "do it more like a tactical gun training range, obv keep it
-  basic, drag in a few worldclay items"), in `first-person/range.js`. A roofed firing line with six bays, 25 boards
-  (10, 25 and 50 m down the lanes, six in an open-topped three-room shoot house, four behind a window wall), a
-  barricade course with a tower (stairs up, ramp down), low walls, crate steps and a crawl gap, earth berms round
-  it, and seven WorldClay props (sandbags, oil drums you can shoot about, a jersey barrier, cones, crates,
-  floodlights, warning signs; about 12 MB). Walked by script: the tower route, the 30 cm wall walks up and 50 cm
-  blocks, the crawl gap needs a crouch, the shoot house doors are clear. Not walked by hand.
+- **New demo map** (6 Dec; founder: "one lane range with targets static and moving, one mock up house w rooms *use my
+  assets* - basic, same wood, like siege game training. stairs. one turret range with barriers", "a few doors as per my
+  test site door behaviour", turrets "shoot, kill it"), in `first-person/range.js`:
+  - a covered start area with ammo, first aid and signs; the objective line changes with where you are
+  - the lane: 12 boards from 10 to 50 m, standing, sliding on rails (two speeds) and popping up
+  - the house: two plywood floors with stairs, six doors that open as you come (`doors.js`, the Test Site's rule written
+    fresh), windows, 10 boards, and WorldClay furniture (table, chairs, kitchen units, fridge, desk, side table)
+  - the turret yard: two turrets (`turret.js`: red laser, wind-up, bursts of 5 for 5 health each, ten hits to put one
+    down for 10 s), barriers and sandbags to crouch behind, plywood walls, drums, first aid and ammo along the way
+  Checked by script in the hidden pane: walked in the front door, through the office and out the back (all three doors
+  opened), up the stairs to the landing and through an upstairs door; standing in the open by both turrets killed the
+  player in 5 s at the old 7 damage (now 5); ten rounds dropped a turret and it came back; sliders run their full width;
+  pop-ups go up and down; no console errors; first frame 7 ms and first shot 8 ms. Not played by hand; how hard the
+  turrets are is unjudged.
 
 ## Waiting on the founder
 - Try the demo by hand (`python -m http.server` in the repo, then open /first-person/). The repo stays private until
   the founder has (founder, 5 Dec: "dont make it live until i test it").
 - Then the OK to merge the shooter branch, and later to make the repo public.
-- Before it goes public: whether the WorldClay range props can be shared under MIT in this repo (WorldClay's own
+- Before it goes public: whether the WorldClay props (now 14) can be shared under MIT in this repo (WorldClay's own
   terms say library files aren't shared on their own), or swapped for boxes.
 
 ## Later, only if asked for
