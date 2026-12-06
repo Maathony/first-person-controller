@@ -23,12 +23,12 @@ export function readGamepad(pads, preferredIndex) {
   return {
     index: pad.index, moveX, moveY: -moveY, lookX, lookY,
     jump: held(0), crouch: held(1), sprint: held(10), // A / Cross, B / Circle, left stick click
-    aim: trigger(6), fire: trigger(7), menu: held(9),
+    aim: trigger(6), fire: trigger(7), reload: held(2), menu: held(9), // LT, RT, X / Square, Start
   };
 }
 
 export const gamepadNeutral = (pad) => !pad.moveX && !pad.moveY && !pad.lookX && !pad.lookY &&
-  !pad.jump && !pad.crouch && !pad.sprint && !pad.aim && !pad.fire;
+  !pad.jump && !pad.crouch && !pad.sprint && !pad.aim && !pad.fire && !pad.reload;
 
 export function pollGamepad(navigator, preferredIndex) {
   try {

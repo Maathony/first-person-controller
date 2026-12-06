@@ -5,16 +5,56 @@
   (sensitivity, invert Y, field of view, hold or toggle for crouch and sprint, key bindings). It pushes physics objects
   and a gamepad's Start button pauses. A grey-box demo course is in `first-person/index.html`. Tested by script in the
   browser: run 4.57 m/s, sprint 7.01, stairs to 1.8 m, kerbs to 30 cm, 50 cm blocks, 30° slope climbs, 60° doesn't,
-  the crawl space needs a crouch, crates get pushed, and the camera is smooth at 144 fps. Not tried by hand with a real
-  mouse lock or a gamepad yet.
-- **MIT licence** (founder, 5 Dec).
+  the crawl space needs a crouch, crates get pushed, and the camera is smooth at 144 fps.
+- **MIT licence** (founder, 5 Dec), for the models and sounds too (founder, 5 Dec: "MIT like the code").
+
+## In progress
+- **The shooter layer**, on branch `first-person-shooter`, not merged (founder, 5 Dec: "need to put the hands and gun
+  in to it ... and the pickups, health, etc. Can use our game hud too"). The Test Site's submachine gun and arms
+  (gun code written fresh), impacts, holes, tracers, cases, barrel smoke, sounds, its HUD, health that comes back,
+  ammo and first-aid pickups and range boards, in `first-person/shooter.js` and the files beside it. Tested by script
+  in a hidden browser pane: firing, a board falling, holes and cases, the empty reload, the sights with the zoom and
+  slower mouse, first aid, the damage arc, death, the end card and respawn. Not checked at full frame rate, by hand
+  with a mouse, or with a gamepad; the reload and recoil feel are unjudged.
+- **First-shot stall fixed** (6 Dec, founder: "FPS drop on first gunshot"): the first shot took 555 ms because the
+  graphics card built the flash, spark and smoke shaders then. `shooter.load()` now builds them, and sends up every
+  picture in the scene, while loading. Measured in the pane: first shot about 11 ms, later shots 5 to 9 ms.
+- **New demo map** (6 Dec; founder: "one lane range with targets static and moving, one mock up house w rooms *use my
+  assets* - basic, same wood, like siege game training. stairs. one turret range with barriers", "a few doors as per my
+  test site door behaviour", then "change the turret to the drone bots from the test site game. have them hover around
+  the same spot, bob ... remove the big signs ... remove the random corridor"), in `first-person/range.js`:
+  - a covered start area with ammo and first aid (no signs, no hint line at the top)
+  - the lane: 12 boards from 10 to 50 m, standing, sliding on rails (two speeds) and popping up
+  - the house: two plywood floors with stairs, six doors that open as you come (`doors.js`, the Test Site's rule written
+    fresh), framed doorways, windows with sills, 10 boards, and 15 kinds of WorldClay furniture (table, chairs, kitchen
+    units, fridge, washing machine, desk, rugs, lamps, clock, plants, armchair and more)
+  - the drone yard, open to the lane side: two of the Test Site's hover drones at their 1.5 size (`drones.js`), each
+    bobbing and drifting about its spot; when it sees you its eye goes red, a laser shows, and after 0.8 s it fires
+    bursts of 3 for 7 health each; ten hits drop it to the ground and it comes back after 10 s. Barriers, sandbags,
+    plywood walls, drums, first aid and ammo along the way
+  - fixes after the founder's first look (6 Dec: "all doors and doorframes jittery / mesh overlap", "drone bullets stay
+    in air after i kill drone", "remove that tool board"): the walls now stop where a door frame or window sill starts,
+    so no two surfaces sit on top of each other and flicker; bullet holes go only on things that never move (not
+    drones, doors or pushable crates); the pegboard and the two radios (tiny white boxes) are gone; the clock sits on
+    its wall; the door leaves are 2 cm wider so less light shows round them
+  Checked by script in the hidden pane: doors, stairs, sliders and pop-ups as before; a drone took the player from 100
+  to 16 health in 7 s standing in the open; drones went down in about 0.9 s of fire, fell and came back after 10 s; the
+  house props and frames looked right in screenshots; no console errors; 40 to 48 draw calls. Frame timing in the
+  hidden pane isn't reliable; not played by hand; how hard the drones are is unjudged.
+
+- **Front page line** (6 Dec, founder: "instead of worldclay link, add a 'Try the controller in our Test Site Demo on
+  Worldclay.com' and use one of the hd demo images", then "post without comment i update later"): the README opens
+  with the Test Site gate-at-dusk render (`images/test-site.jpg`, 1920x1080, from the Test Site's 4 Dec renders) and
+  that line, with no link yet; the founder adds it once the demo is on worldclay.com.
 
 ## Waiting on the founder
-- Try the demo by hand. The repo stays private until the founder has (founder, 5 Dec: "dont make it live until i test it").
-- Then the founder's OK to make it public.
+- **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/worldclay-controllers. The front page
+  shows `main`, which is still the plain controller; the shooter, the demo map and the Test Site picture are on
+  `first-person-shooter` until the founder OKs the merge.
+- The link for "Try the controller in our Test Site Demo on Worldclay.com", once that demo is on worldclay.com.
+- Whether the WorldClay props (now 22) can stay here under MIT (WorldClay's own terms say library files aren't shared
+  on their own), or get swapped for boxes. They are public now on the shooter branch.
 
 ## Later, only if asked for
 - More controllers (third person, vehicle) in their own folders.
-- WorldClay models in the demo. WorldClay's terms don't allow model files to be put where others can download them,
-  so a public repo can't hold them as they stand.
 - Slide, lean, mantle, ladders, moving platforms, touch controls.
