@@ -21,24 +21,27 @@
   picture in the scene, while loading. Measured in the pane: first shot about 11 ms, later shots 5 to 9 ms.
 - **New demo map** (6 Dec; founder: "one lane range with targets static and moving, one mock up house w rooms *use my
   assets* - basic, same wood, like siege game training. stairs. one turret range with barriers", "a few doors as per my
-  test site door behaviour", turrets "shoot, kill it"), in `first-person/range.js`:
-  - a covered start area with ammo, first aid and signs; the objective line changes with where you are
+  test site door behaviour", then "change the turret to the drone bots from the test site game. have them hover around
+  the same spot, bob ... remove the big signs ... remove the random corridor"), in `first-person/range.js`:
+  - a covered start area with ammo and first aid (no signs, no hint line at the top)
   - the lane: 12 boards from 10 to 50 m, standing, sliding on rails (two speeds) and popping up
   - the house: two plywood floors with stairs, six doors that open as you come (`doors.js`, the Test Site's rule written
-    fresh), windows, 10 boards, and WorldClay furniture (table, chairs, kitchen units, fridge, desk, side table)
-  - the turret yard: two turrets (`turret.js`: red laser, wind-up, bursts of 5 for 5 health each, ten hits to put one
-    down for 10 s), barriers and sandbags to crouch behind, plywood walls, drums, first aid and ammo along the way
-  Checked by script in the hidden pane: walked in the front door, through the office and out the back (all three doors
-  opened), up the stairs to the landing and through an upstairs door; standing in the open by both turrets killed the
-  player in 5 s at the old 7 damage (now 5); ten rounds dropped a turret and it came back; sliders run their full width;
-  pop-ups go up and down; no console errors; first frame 7 ms and first shot 8 ms. Not played by hand; how hard the
-  turrets are is unjudged.
+    fresh), framed doorways, windows with sills, 10 boards, and 17 kinds of WorldClay furniture (table, chairs, kitchen
+    units, fridge, washing machine, desk, rugs, lamps, radios, clock, plants, pegboard, armchair and more)
+  - the drone yard, open to the lane side: two of the Test Site's hover drones at their 1.5 size (`drones.js`), each
+    bobbing and drifting about its spot; when it sees you its eye goes red, a laser shows, and after 0.8 s it fires
+    bursts of 3 for 7 health each; ten hits drop it to the ground and it comes back after 10 s. Barriers, sandbags,
+    plywood walls, drums, first aid and ammo along the way
+  Checked by script in the hidden pane: doors, stairs, sliders and pop-ups as before; a drone took the player from 100
+  to 16 health in 7 s standing in the open; drones went down in about 0.9 s of fire, fell and came back after 10 s; the
+  house props and frames looked right in screenshots; no console errors; 40 to 48 draw calls. Frame timing in the
+  hidden pane isn't reliable; not played by hand; how hard the drones are is unjudged.
 
 ## Waiting on the founder
 - Try the demo by hand (`python -m http.server` in the repo, then open /first-person/). The repo stays private until
   the founder has (founder, 5 Dec: "dont make it live until i test it").
 - Then the OK to merge the shooter branch, and later to make the repo public.
-- Before it goes public: whether the WorldClay props (now 14) can be shared under MIT in this repo (WorldClay's own
+- Before it goes public: whether the WorldClay props (now 24) can be shared under MIT in this repo (WorldClay's own
   terms say library files aren't shared on their own), or swapped for boxes.
 
 ## Later, only if asked for

@@ -35,7 +35,7 @@
   <div id="overlay">
     <div class="card">
       <h1>First-person controller</h1>
-      <div>three.js and Rapier, on a training ground. Straight ahead, a lane with boards that stand, slide and pop up. To the left, a two-storey house to clear, with doors that open as you reach them. To the right, a yard with two turrets: get close through cover, heal behind it, and shoot them out. Ammo and first aid are by the table.</div>
+      <div>three.js and Rapier, on a training ground. Straight ahead, a lane with boards that stand, slide and pop up. To the left, a two-storey house to clear, with doors that open as you reach them. To the right, a yard with two hovering drones: get close through cover, heal behind it, and shoot them down. Ammo and first aid are by the table.</div>
       <div class="play">Click to play</div>
       <table>
         <tr><td>Move</td><td>W A S D or arrow keys</td></tr>
@@ -59,7 +59,7 @@
     import { FirstPersonController } from './controller.js';
     import { Shooter } from './shooter.js';
     import { buildRange } from './range.js';
-    import { Turrets } from './turret.js';
+    import { Drones } from './drones.js';
 
     await RAPIER.init();
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -94,16 +94,17 @@
     player.teleport(spawn, yaw);
 
     const shooter = new Shooter({ RAPIER, world, scene, camera, renderer, player, sun, surfaceOf: (collider) => surfaces.get(collider.handle) });
-    const turrets = new Turrets({ RAPIER, world, scene, player, shooter });
-    for (const t of range.turrets) turrets.add(t.at, t.yaw);
+    const drones = new Drones({ RAPIER, world, scene, player, shooter });
+    await drones.load();
+    for (const d of range.drones) drones.add(d.at, d.yaw);
     for (const t of range.targets) shooter.targets.add(t.at, t.yaw, t);
-    for (const t of turrets.list) t.laser.visible = true; // (drawn once while loading, so it's ready)
+    for (const d of drones.list) d.laser.visible = true; // (drawn once while loading, so it's ready)
     await shooter.load();
     for (const p of range.pickups) shooter.pickups.add(p.kind, p.at);
     shooter.warm(); // (again, for the pickups' models)
-    for (const t of turrets.list) t.laser.visible = false;
-    shooter.onHit = (collider) => turrets.hit(collider);
-    shooter.onRespawn = () => { player.teleport(spawn, yaw); doors.reset(); turrets.reset(); };
+    for (const d of drones.list) d.laser.visible = false;
+    shooter.onHit = (collider) => drones.hit(collider);
+    shooter.onRespawn = () => { player.teleport(spawn, yaw); doors.reset(); drones.reset(); };
 
     const overlay = document.getElementById('overlay');
     overlay.addEventListener('click', () => player.lock());
@@ -116,7 +117,6 @@
       shooter.setSize(innerWidth, innerHeight);
     });
 
-    let lastZone = null;
     const timer = new THREE.Timer();
     renderer.setAnimationLoop(() => {
       timer.update();
@@ -125,14 +125,12 @@
       player.update(dt);
       if (player.position.y < -20) player.teleport(spawn, yaw); // fell out of the world
       for (const { mesh, body } of dynamic) { mesh.position.copy(body.translation()); mesh.quaternion.copy(body.rotation()); }
-      turrets.update(dt);
-      const x = player.position.x, zone = range.zones.find((z) => x >= z.minX && x < z.maxX);
-      if (zone !== lastZone) { lastZone = zone; shooter.hud.objective(zone.text); }
+      drones.update(dt);
       shooter.update(dt);
       shooter.render();
     });
     document.getElementById('loading').remove();
-    window.demo = { player, shooter, world, RAPIER, dynamic, doors, turrets }; // handy in the console
+    window.demo = { player, shooter, world, RAPIER, dynamic, doors, drones }; // handy in the console
   </script>
 </body>
 </html>

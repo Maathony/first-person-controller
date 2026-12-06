@@ -2,7 +2,7 @@
 //  - the lane, straight ahead: one wide lane with boards that stand still, slide on rails and pop up, out to 50 metres
 //  - the house, to the left: two floors of plywood rooms with stairs, doors that open as you come to them, windows, and
 //    WorldClay furniture, with boards in the rooms to clear
-//  - the turret yard, to the right: get up to two turrets through cover, healing behind it, and shoot them out
+//  - the drone yard, to the right: get up to two hovering drones through cover, healing behind it, and shoot them down
 // Built from plain boxes, so it's easy to change: every box is box(x, y, z, width, height, depth, colour, options).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -27,6 +27,16 @@ const PROPS = {
   fridge: { file: '1950s-fridge-mint', surface: 'metal', collider: 'box' },
   desk: { file: '1950s-operator-desk', surface: 'metal', collider: 'box' },
   sideTable: { file: '1950s-side-table', surface: 'wood', collider: 'box' },
+  rug: { file: '1950s-rug-atomic-c', surface: 'fabric', collider: 'none' },
+  runner: { file: '1950s-rug-runner', surface: 'fabric', collider: 'none' },
+  lamp: { file: '1950s-floor-lamp-tripod', surface: 'wood', collider: 'post' },
+  radio: { file: '1950s-radio-table', surface: 'plaster', collider: 'box' },
+  washer: { file: '1950s-washing-machine', surface: 'metal', collider: 'box' },
+  bin: { file: '1950s-garbage-can', surface: 'metal', collider: 'drum' },
+  clock: { file: '1950s-wall-clock-kitchen', surface: 'metal', collider: 'none' },
+  plant: { file: '1950s-potted-snake-plant', surface: 'plaster', collider: 'post' },
+  pegboard: { file: '1950s-pegboard-with-tools', surface: 'wood', collider: 'none' },
+  armchair: { file: 'tideline_rattan_chair', surface: 'wood', collider: 'box' },
 };
 
 const COLOURS = { dirt: '#b39d77', berm: '#a48a62', concrete: '#bdb9b0', plywood: '#c9a877', frame: '#9c7a4f', steel: '#6f767d', door: '#a8865a' };
@@ -78,15 +88,13 @@ function label(text, { w = 256, h = 128, bg = '#26282b', fg = '#f2efe6', size = 
   return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 });
 }
 
-// the yaw (0 looks down -Z) that faces from one point towards another; and the yaw a board needs to face a point
-// (a board's face looks down +Z at yaw 0)
-const yawTo = (fx, fz, tx, tz) => Math.atan2(-(tx - fx), -(tz - fz));
+// the yaw a board (or a drone) needs to face a point: its face looks down +Z at yaw 0
 const faceTo = (fx, fz, tx, tz) => Math.atan2(tx - fx, tz - fz);
 
 /**
  * Build the map into the scene and the Rapier world.
  * @returns {Promise<object>} spawn (feet) and yaw; dynamic bodies to sync each frame; collider handle -> surface; the
- *   doors; where targets, pickups and turrets go; and zones (x ranges) for the objective line
+ *   doors; and where targets, pickups and drones go
  */
 export async function buildRange({ RAPIER, world, scene, player, base = './' }) {
   const dynamic = [], surfaces = new Map();
@@ -131,6 +139,16 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
       else box(ax, y + y0, mid, len, y1 - y0, t, color, { ry: 90, surface: 'wood' }); // (turned, so its sheets run the right way)
     };
     const cuts = openings.map(([c, w, bottom = 0, top = 2.1]) => ({ c0: c - w / 2, c1: c + w / 2, bottom, top })).sort((p, q) => p.c0 - q.c0);
+    // a darker frame round each doorway (the posts and the head), and a sill board under each window
+    const trim = (c0, c1, y0, y1, deep) => {
+      const mid = (c0 + c1) / 2, len = c1 - c0;
+      if (alongX) box(mid, y + y0, az, len, y1 - y0, t + deep, COLOURS.frame, { surface: 'wood' });
+      else box(ax, y + y0, mid, len, y1 - y0, t + deep, COLOURS.frame, { ry: 90, surface: 'wood' });
+    };
+    for (const o of cuts) {
+      if (o.bottom === 0) { trim(o.c0 - 0.07, o.c0, 0, o.top + 0.07, 0.05); trim(o.c1, o.c1 + 0.07, 0, o.top + 0.07, 0.05); trim(o.c0, o.c1, o.top, o.top + 0.07, 0.05); }
+      else trim(o.c0 - 0.05, o.c1 + 0.05, o.bottom - 0.04, o.bottom, 0.12);
+    }
     let from = a;
     for (const o of cuts) {
       piece(from, o.c0, 0, h); // solid up to the opening
@@ -149,15 +167,6 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
   for (const x of [-6.8, 6.8]) for (const z of [-7.8, 2]) box(x, 0, z, 0.2, 3, 0.2, COLOURS.steel, { surface: 'metal' });
   box(0, 3, -2.9, 14, 0.15, 10.2, '#8d9399', { surface: 'metal' }); // its roof
   box(-4.5, 0, 1.2, 2.4, 0.9, 0.9, COLOURS.frame, { surface: 'wood' }); // the stores table
-  // signs to each part
-  const sign = (text, x, z, yaw) => {
-    box(x, 0, z, 0.08, 1.5, 0.08, COLOURS.steel, { surface: 'metal' });
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), label(text, { w: 384, h: 120, bg: '#f2efe6', fg: '#26282b' }));
-    b.position.set(x, 1.75, z); b.rotation.y = yaw; b.castShadow = true;
-    scene.add(b);
-  };
-  sign('◀ HOUSE', -5.5, -2, 0);
-  sign('TURRETS ▶', 5.5, -2, 0);
 
   // ---- the lane: one wide lane between banks, a counter at the firing line ----
   berm(-9, -36, 2, 56, 3); berm(9, -36, 2, 56, 3);
@@ -213,8 +222,8 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
     { x: -26, z: -3, y: UP, along: 'z', hinge: 1 }, { x: -26, z: -9.5, y: UP, along: 'z', hinge: -1 },
   ]) surfaces.set(doors.add({ width: 0.95, material: doorMat, ...d }).collider.handle, 'wood');
 
-  // ---- the turret yard: x 16..36, from z -7 out to two turrets, with cover all the way ----
-  berm(13, -36, 2, 56, 3.5); berm(39, -36, 2, 56, 3.5);
+  // ---- the drone yard: from the lane's right bank to x 38, from z -7 out to two drones, with cover all the way ----
+  berm(39, -36, 2, 56, 3.5);
   const panel = (x, z, w, yaw = 0) => box(x, 0, z, w, 2.4, 0.15, COLOURS.plywood, { ry: yaw, surface: 'wood' });
   panel(25, -7, 6); // you start behind this
   panel(19.5, -24, 3); panel(25, -36, 4); panel(33, -45, 3, 20);
@@ -240,6 +249,7 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
     copy.position.set(-mid.x, -mid.y, -mid.z);
     holder.add(copy);
     scene.add(holder);
+    if (P.collider === 'none') return holder;
     const body = world.createRigidBody((mass ? RAPIER.RigidBodyDesc.dynamic() : RAPIER.RigidBodyDesc.fixed()).setTranslation(centre.x, centre.y, centre.z).setRotation(q));
     const desc = P.collider === 'post' ? RAPIER.ColliderDesc.cuboid(0.1, size.y / 2, 0.1)
       : P.collider === 'drum' ? RAPIER.ColliderDesc.cylinder(size.y / 2, size.x / 2)
@@ -253,6 +263,7 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
   // the start area
   prop('floodlight', -8.2, 4.5, 40); prop('floodlight', 8.2, 4.5, -40);
   prop('crate', -6, 4.6, 10); prop('crate', -6.1, 4.7, -6, { y: 0.48 }); prop('crate', 6, 4.8, -15, { mass: 25 });
+  prop('bin', 6.2, -6.8, 0, { mass: 8 });
   for (const z of [-17, -32, -57]) { prop('cone', -6.4, z); prop('cone', 6.4, z); }
   // the house: kitchen, office, and some upstairs
   prop('fridge', -35.4, -0.47, 180);
@@ -261,17 +272,22 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
   prop('chair', -31.4, -2.4, 180, { mass: 7 }); prop('chair', -30.4, -4.4, 0, { mass: 7 }); prop('chair', -32.4, -4.3, 10, { mass: 7 });
   prop('desk', -33, -11.48, 0); prop('chair', -33, -10.6, 180, { mass: 7 });
   prop('sideTable', -26.5, -6.5, 0); prop('crate', -27, -11.5, 0); prop('crate', -27.1, -11.4, 12, { y: 0.48 });
-  prop('sideTable', -35.5, -0.5, 0, { y: UP }); prop('chair', -34, -3.5, 60, { y: UP, mass: 7 });
+  prop('washer', -32.5, -0.42, 180); prop('bin', -26.6, -5.4, 0, { mass: 8 }); prop('clock', -34, -0.1, 180, { y: 1.75 });
+  prop('rug', -31, -9, 0); prop('lamp', -35.4, -6.6, 0); prop('radio', -26.5, -6.5, -20, { y: 0.56 });
+  prop('runner', -23.4, -9.6, 90); prop('plant', -25.6, -0.5, 0);
+  prop('sideTable', -35.5, -0.5, 0, { y: UP }); prop('armchair', -33.6, -4.6, 35, { y: UP });
+  prop('plant', -35.5, -5.4, 0, { y: UP }); prop('lamp', -26.7, -0.6, 0, { y: UP }); prop('radio', -35.5, -0.5, 30, { y: UP + 0.56 });
+  prop('pegboard', -35.9, -8.4, 90, { y: UP + 0.9 });
   prop('crate', -29.5, -0.5, 0, { y: UP }); prop('table', -31, -9.5, 90, { y: UP });
   prop('crate', -35.3, -11.5, 90, { y: UP }); prop('crate', -35.3, -11.5, 80, { y: UP + 0.48 });
-  // the turret yard: barriers and sandbags low enough to crouch behind, drums, warning signs at the way in
+  // the drone yard: barriers and sandbags low enough to crouch behind, drums, warning signs at the way in
   prop('sign', 21.5, -5, 180); prop('sign', 28.5, -5, 180);
   prop('barrier', 20, -13, 0); prop('barrier', 31, -15, 10); prop('sandbags', 26, -19, 0);
   prop('barrier', 29, -25, -15); prop('sandbags', 33, -33, 0); prop('barrier', 20, -41, 0);
   prop('sandbags', 30, -43, 0); prop('barrier', 24.5, -48, 0);
   for (const [x, z] of [[22.5, -29], [23.2, -29.4], [22.8, -30.1]]) prop('drum', x, z, Math.random() * 360, { mass: 18 });
 
-  // where the boards, pickups and turrets go
+  // where the boards, pickups and drones go
   const at = (x, z, yaw, o = {}, y = 0) => ({ at: new THREE.Vector3(x, y, z), yaw, ...o });
   const targets = [
     ...lane.map(([x, z, o]) => at(x, z, 0, o)),
@@ -285,16 +301,11 @@ export async function buildRange({ RAPIER, world, scene, player, base = './' }) 
   const pickups = [
     ['ammo', -4.6, 2.3], ['ammo', -3.4, 2.3], ['aid', 4, 2.3], // the start area
     ['ammo', -18.5, -10], // outside the house
-    ['ammo', 23, -4.5], ['aid', 27, -4.5], ['aid', 19.5, -22.8], ['aid', 25, -34.8], ['ammo', 26.5, -34.8], // the turret yard
+    ['ammo', 23, -4.5], ['aid', 27, -4.5], ['aid', 19.5, -22.8], ['aid', 25, -34.8], ['ammo', 26.5, -34.8], // the drone yard
   ].map(([kind, x, z]) => ({ kind, at: new THREE.Vector3(x, 0, z) }));
-  const turrets = [
-    { at: new THREE.Vector3(26, 0, -55), yaw: Math.PI },
-    { at: new THREE.Vector3(34, 0, -31), yaw: yawTo(34, -31, 25, -4) },
+  const drones = [ // the floor below each one's spot, and the way it faces (0 = +Z): towards the way in
+    { at: new THREE.Vector3(26, 0, -53), yaw: faceTo(26, -53, 25, -4) },
+    { at: new THREE.Vector3(33, 0, -31), yaw: faceTo(33, -31, 25, -4) },
   ];
-  const zones = [ // the objective line, by where you are
-    { minX: -Infinity, maxX: -15, text: 'House: clear every room, both floors' },
-    { minX: 12, maxX: Infinity, text: 'Turret yard: get close through cover and take out both turrets' },
-    { minX: -Infinity, maxX: Infinity, text: 'Lane: boards stand still, slide and pop up · left the house, right the turrets' },
-  ];
-  return { spawn: new THREE.Vector3(0, 0, 3), yaw: 0, dynamic, surfaces, doors, targets, pickups, turrets, zones };
+  return { spawn: new THREE.Vector3(0, 0, 3), yaw: 0, dynamic, surfaces, doors, targets, pickups, drones };
 }

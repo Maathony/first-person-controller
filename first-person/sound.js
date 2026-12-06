@@ -10,6 +10,8 @@ export const SOUNDS = {
   'gun-shot': [0.6, false, 0], 'dry-fire': [0.5, false, 0.35], 'mag-out': [0.55, false, 0.8], 'mag-in': [0.6, false, 0.8], bolt: [0.6, false, 0.9],
   shells: [0.3, false, 1.2], 'hit-wood': [0.4, true, 0.6], 'hit-metal': [0.35, true, 0.7], 'hit-ground': [0.4, true, 0.6],
   'player-hurt': [0.6, false, 0.7], 'step-pavement': [0.18, false, 0.35], 'step-grass': [0.2, false, 0.35],
+  // the drones (drones.js)
+  'drone-shot': [0.6, true, 0], 'drone-hit': [0.55, true, 0.8], 'drone-death': [0.85, true, 0], 'drone-alert': [0.55, true, 0],
   // a dry tick when a shot lands on a target, a heavier double knock when it goes down; a soft chime picking something up
   'hit-tick': [0.32, false, 0, true], 'kill-tick': [0.5, false, 0, true], pickup: [0.4, false, 0, true],
 };
@@ -17,7 +19,7 @@ export const SOUNDS = {
 // picks one, never the same one twice running.
 const TAKES = { 'hit-wood': 3, 'hit-metal': 3, 'hit-ground': 3, 'dry-fire': 3, shells: 3 };
 // the loud ones get a soft outdoor echo
-const ECHO = new Set(['gun-shot', 'gun-crack', 'gun-tail']);
+const ECHO = new Set(['gun-shot', 'gun-crack', 'gun-tail', 'drone-shot', 'drone-death']);
 // the gun is played in layers (makeGunLayers): [layer, volume, delay in seconds, pitch wobble either way]
 const GUN_LAYERS = [['gun-crack', 0.62, 0, 0.03], ['gun-thump', 0.36, 0, 0.04], ['gun-clack', 0.16, 0.011, 0.05], ['gun-tail', 0.3, 0.004, 0.03]];
 
