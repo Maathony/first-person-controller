@@ -48,11 +48,12 @@
   that line, with no link yet; the founder adds it once the demo is on worldclay.com.
 
 ## Waiting on the founder
-- Try the demo by hand (`python -m http.server` in the repo, then open /first-person/). The repo stays private until
-  the founder has (founder, 5 Dec: "dont make it live until i test it").
-- Then the OK to merge the shooter branch, and later to make the repo public.
-- Before it goes public: whether the WorldClay props (now 22) can be shared under MIT in this repo (WorldClay's own
-  terms say library files aren't shared on their own), or swapped for boxes.
+- **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/worldclay-controllers. The front page
+  shows `main`, which is still the plain controller; the shooter, the demo map and the Test Site picture are on
+  `first-person-shooter` until the founder OKs the merge.
+- The link for "Try the controller in our Test Site Demo on Worldclay.com", once that demo is on worldclay.com.
+- Whether the WorldClay props (now 22) can stay here under MIT (WorldClay's own terms say library files aren't shared
+  on their own), or get swapped for boxes. They are public now on the shooter branch.
 
 ## Later, only if asked for
 - More controllers (third person, vehicle) in their own folders.
