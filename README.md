@@ -1,8 +1,9 @@
 # First-person controller
 
-A solid first-person controller for three.js and Rapier, built for my Test Site game, which I'll be uploading soon.
+A solid first-person controller for three.js and Rapier, built for my Test Site game.
+**[Play the full demo on WorldClay](https://worldclay.com/projects/ab85e090-0d32-4aea-b2ef-640f084aa829)**
 
-<img src="images/test-site.jpg" width="480" alt="The Test Site at dusk: a robot at the gate">
+<a href="https://worldclay.com/projects/ab85e090-0d32-4aea-b2ef-640f084aa829"><img src="images/test-site.jpg" width="480" alt="The Test Site at dusk: a robot at the gate"></a>
 
 Walk, sprint, crouch, jump, stairs, slopes, mouse and gamepad, and it pushes things about. Add the optional gun for
 two arms holding a submachine gun, with recoil, aiming, reloads, bullet holes, sound, a HUD, health and pickups.

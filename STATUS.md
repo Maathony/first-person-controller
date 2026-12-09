@@ -51,11 +51,14 @@
   Worldclay.com' and use one of the hd demo images", then "post without comment i update later"): the README opens
   with the Test Site gate-at-dusk render (`images/test-site.jpg`, 1920x1080, from the Test Site's 4 Dec renders) and
   that line, with no link yet; the founder adds it once the demo is on worldclay.com.
+- **Link to the full demo** (9 Dec, founder: "link to the full demo on our site"): the README line now ends
+  "Play the full demo on WorldClay", linking to the live Test Site page,
+  https://worldclay.com/projects/ab85e090-0d32-4aea-b2ef-640f084aa829, and the picture links there too. The repo's
+  website field points there as well.
 
 ## Waiting on the founder
 - **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/first-person-controller (renamed from worldclay-controllers on 6 Dec, founder: "Yes, rename it"; the local folder is still `GitHub\worldclay-controllers`), with the
   shooter, the demo map and the Test Site picture on `main`.
-- The link for "Try the controller in our Test Site Demo on Worldclay.com", once that demo is on worldclay.com.
 - Whether the WorldClay props (now 22) can stay here under MIT (WorldClay's own terms say library files aren't shared
   on their own), or get swapped for boxes. They are public now.
 
