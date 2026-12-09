@@ -54,7 +54,8 @@
 - **Link to the full demo** (9 Dec, founder: "link to the full demo on our site"): the README line now ends
   "Play the full demo on WorldClay", linking to the live Test Site page,
   https://worldclay.com/projects/ab85e090-0d32-4aea-b2ef-640f084aa829, and the picture links there too. The repo's
-  website field points there as well.
+  website field points there as well. Beside the link (founder, 9 Dec): "(it runs smoothly on my RTX 3070, but takes a
+  while to load)".
 
 ## Waiting on the founder
 - **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/first-person-controller (renamed from worldclay-controllers on 6 Dec, founder: "Yes, rename it"; the local folder is still `GitHub\worldclay-controllers`), with the
