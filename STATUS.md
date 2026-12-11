@@ -56,12 +56,17 @@
   https://worldclay.com/projects/ab85e090-0d32-4aea-b2ef-640f084aa829, and the picture links there too. The repo's
   website field points there as well. Beside the link (founder, 9 Dec): "(it runs smoothly on my RTX 3070, but takes a
   while to load)".
+- **How it was made, and the assets link** (11 Dec, founder: "git page needs updating", "both", then "Yes, push it"):
+  a paragraph under the feature line says the Test Site was made with Blender and AI (Claude for the code and models,
+  ElevenLabs for the sound and music) and links the 1950s Test Site collection on WorldClay
+  (https://worldclay.com/assets?collection=test-site-1950s), free to use in your own games through the WorldClay
+  connector. The licence section adds that the assets on WorldClay itself come under WorldClay's own terms.
+- **The test-range props stay MIT** (11 Dec, founder: "i dont realyl care about those, they're shit props"): the 22
+  WorldClay props in `assets/models/props` stay in the repo under MIT with everything else.
 
 ## Waiting on the founder
 - **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/first-person-controller (renamed from worldclay-controllers on 6 Dec, founder: "Yes, rename it"; the local folder is still `GitHub\worldclay-controllers`), with the
   shooter, the demo map and the Test Site picture on `main`.
-- Whether the WorldClay props (now 22) can stay here under MIT (WorldClay's own terms say library files aren't shared
-  on their own), or get swapped for boxes. They are public now.
 
 ## Later, only if asked for
 - More controllers (third person, vehicle) in their own folders.

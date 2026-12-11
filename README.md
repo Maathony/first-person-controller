@@ -8,6 +8,11 @@ A solid first-person controller for three.js and Rapier, built for my Test Site 
 Walk, sprint, crouch, jump, stairs, slopes, mouse and gamepad, and it pushes things about. Add the optional gun for
 two arms holding a submachine gun, with recoil, aiming, reloads, bullet holes, sound, a HUD, health and pickups.
 
+The Test Site was made with Blender and AI: Claude for the code and models, ElevenLabs for the sound and music. Its
+1950s assets are free to use in your own games, even paid ones: see the
+[1950s Test Site collection](https://worldclay.com/assets?collection=test-site-1950s) on WorldClay, where Claude downloads
+them for you through the WorldClay connector.
+
 ## Try it
 
 No build step. Serve the folder and open it in a browser:
@@ -54,4 +59,4 @@ shooter.render(); // use this instead of renderer.render
 ## Licence
 
 MIT: use it in anything, free or paid, and keep the licence notice. That covers the models and sounds in `assets`
-too. See [LICENSE](./LICENSE).
+too. See [LICENSE](./LICENSE). The assets on WorldClay itself come under WorldClay's own terms.
