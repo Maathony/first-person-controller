@@ -2,7 +2,7 @@
 
 A solid first-person controller for three.js and Rapier, built for my Test Site level demo.
 **[Play the full demo on WorldClay](https://worldclay.com/projects/ab85e090-0d32-4aea-b2ef-640f084aa829)** 
-(it runs smoothly on my RTX 3070, but takes a while to load)
+(it runs smoothly on my RTX 3070, but takes a while to load. Uses about 5GB memory so may crash on smaller PCs)
 
 Walk, sprint, crouch, jump, stairs, slopes, mouse and gamepad, and it pushes things about. Add the optional gun for
 two arms holding a submachine gun, with recoil, aiming, reloads, bullet holes, sound, a HUD, health and pickups.
