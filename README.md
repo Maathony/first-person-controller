@@ -1,7 +1,8 @@
 # First-person controller
 
-A solid first-person controller for three.js and Rapier, built for my Test Site game.
-**[Play the full demo on WorldClay](https://worldclay.com/projects/ab85e090-0d32-4aea-b2ef-640f084aa829)** (it runs smoothly on my RTX 3070, but takes a while to load)
+A solid first-person controller for three.js and Rapier, built for my Test Site level demo.
+**[Play the full demo on WorldClay](https://worldclay.com/projects/ab85e090-0d32-4aea-b2ef-640f084aa829)** 
+(it runs smoothly on my RTX 3070, but takes a while to load)
 
 <a href="https://worldclay.com/projects/ab85e090-0d32-4aea-b2ef-640f084aa829"><img src="images/test-site.jpg" width="480" alt="The Test Site at dusk: a robot at the gate"></a>
 
@@ -10,10 +11,8 @@ two arms holding a submachine gun, with recoil, aiming, reloads, bullet holes, s
 
 The Test Site was made with Blender and AI: Claude for the code and models, ElevenLabs for the sound and music. Its
 1950s assets are free to use in your own games, even paid ones: see the
-[1950s Test Site collection](https://worldclay.com/assets?collection=test-site-1950s) on WorldClay, where Claude downloads
+[1950s Test Site collection](https://worldclay.com/assets?collection=test-site-1950s) on WorldClay, Claude downloads
 them for you through the WorldClay connector.
-
-A minute of play, with sound:
 
 https://github.com/user-attachments/assets/f0bb94ee-5edd-45cf-b879-5a847f48a796
 
