@@ -63,6 +63,9 @@
   connector. The licence section adds that the assets on WorldClay itself come under WorldClay's own terms.
 - **The test-range props stay MIT** (11 Dec, founder: "i dont realyl care about those, they're shit props"): the 22
   WorldClay props in `assets/models/props` stay in the repo under MIT with everything else.
+- **Gameplay video** (11 Dec, founder: "wb the video upload to that page?"): a minute of Test Site play with sound
+  (the founder's "Test Site Demo" clip, made 720p and 9.5 MB to fit GitHub's 10 MB video limit) plays on the README,
+  above "Try it". It's a GitHub attachment, uploaded through a draft issue that wasn't posted; it isn't in the repo.
 
 ## Waiting on the founder
 - **Public since 6 Dec** (founder: "make it public"): https://github.com/Maathony/first-person-controller (renamed from worldclay-controllers on 6 Dec, founder: "Yes, rename it"; the local folder is still `GitHub\worldclay-controllers`), with the

@@ -13,6 +13,10 @@ The Test Site was made with Blender and AI: Claude for the code and models, Elev
 [1950s Test Site collection](https://worldclay.com/assets?collection=test-site-1950s) on WorldClay, where Claude downloads
 them for you through the WorldClay connector.
 
+A minute of play, with sound:
+
+https://github.com/user-attachments/assets/f0bb94ee-5edd-45cf-b879-5a847f48a796
+
 ## Try it
 
 No build step. Serve the folder and open it in a browser:
